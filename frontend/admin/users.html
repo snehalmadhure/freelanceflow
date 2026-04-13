@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Manage Users — FreelanceFlow Admin</title>
+  <link rel="stylesheet" href="../assets/css/global.css">
+  <link rel="stylesheet" href="../assets/css/components.css">
+  <style>
+    .app-layout { display:flex; min-height:100vh; }
+    .main-content { flex:1; overflow:auto; padding:var(--sp-8); background:var(--bg); }
+    .topbar { display:flex; justify-content:space-between; align-items:center; margin-bottom:var(--sp-6); }
+  </style>
+</head>
+<body>
+<div class="app-layout">
+  <aside class="sidebar">
+    <div class="sidebar-logo">🌸 FreelanceFlow <span class="badge badge-primary" style="margin-left:8px">Admin</span></div>
+    <span class="sidebar-section-label">Management</span>
+    <a href="dashboard.html"  class="sidebar-link"><span class="icon">📊</span> Overview</a>
+    <a href="users.html"      class="sidebar-link active"><span class="icon">👥</span> Users</a>
+    <a href="projects.html"   class="sidebar-link"><span class="icon">📁</span> Projects</a>
+    <a href="disputes.html"   class="sidebar-link"><span class="icon">⚖️</span> Disputes</a>
+    <span class="sidebar-section-label">System</span>
+    <a href="settings.html"   class="sidebar-link"><span class="icon">⚙️</span> Settings</a>
+    <a href="#" onclick="handleLogout()" class="sidebar-link" style="margin-top:auto;color:var(--danger-dark)"><span class="icon">🚪</span> Logout</a>
+  </aside>
+
+  <div class="main-content">
+    <div class="topbar">
+      <div>
+        <h2 style="font-size:var(--text-3xl)">User Management</h2>
+      </div>
+      <div>
+        <select id="role-filter" class="form-select">
+          <option value="">All Roles</option>
+          <option value="client">Clients</option>
+          <option value="freelancer">Freelancers</option>
+          <option value="host">Admins (Host)</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="card card-flat">
+      <div class="table-wrapper">
+        <table>
+          <thead>
+            <tr>
+              <th>ID</th>
+              <th>Name / Email</th>
+              <th>Role</th>
+              <th>Joined Date</th>
+              <th>Status</th>
+              <th style="text-align:right">Actions</th>
+            </tr>
+          </thead>
+          <tbody id="users-tbody">
+            <tr><td colspan="6" class="text-center text-muted">Loading...</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div id="toast-container" class="toast-container"></div>
+<script src="../assets/js/api.js"></script>
+<script src="../assets/js/auth.js"></script>
+<script src="../assets/js/utils.js"></script>
+<script>
+  requireAuth(['host']);
+
+  async function loadUsers() {
+    const role = document.getElementById('role-filter').value;
+    const tbody = document.getElementById('users-tbody');
+    try {
+      const resp = await Admin.users({ role });
+      if(!resp.users || resp.users.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="6" class="text-center text-muted">No users found.</td></tr>`;
+        return;
+      }
+      tbody.innerHTML = resp.users.map(u => `
+        <tr>
+          <td>${u.user_id}</td>
+          <td>
+            <div style="font-weight:600">${u.full_name || '-'}</div>
+            <div style="font-size:var(--text-xs); color:var(--text-muted)">${u.email}</div>
+          </td>
+          <td style="text-transform:capitalize">${u.role}</td>
+          <td>${formatDate(u.created_at)}</td>
+          <td>${u.is_active ? '<span class="badge badge-success">Active</span>' : '<span class="badge badge-danger">Suspended</span>'}</td>
+          <td style="text-align:right">
+            ${u.role !== 'host' ? `
+              <button class="btn btn-sm ${u.is_active ? 'btn-outline-secondary' : 'btn-primary'}" onclick="toggleSuspend(${u.user_id})">
+                ${u.is_active ? 'Suspend' : 'Unsuspend'}
+              </button>
+            ` : '<span class="text-muted text-xs">Admin Cannot be modified</span>'}
+          </td>
+        </tr>
+      `).join('');
+    } catch(err) {
+      tbody.innerHTML = `<tr><td colspan="6" class="text-center text-danger">${err.message}</td></tr>`;
+    }
+  }
+
+  async function toggleSuspend(userId) {
+    try {
+      await Admin.suspendUser(userId);
+      showToast('Success', 'User status updated', 'success');
+      loadUsers();
+    } catch(err) {
+      showToast('Error', err.message, 'error');
+    }
+  }
+
+  document.getElementById('role-filter').addEventListener('change', loadUsers);
+  loadUsers();
+</script>
+</body>
+</html>

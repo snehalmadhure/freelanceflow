@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>My Projects — FreelanceFlow</title>
+  <link rel="stylesheet" href="../assets/css/global.css">
+  <link rel="stylesheet" href="../assets/css/components.css">
+  <link rel="stylesheet" href="../assets/css/animations.css">
+  <style>
+    .app-layout { display:flex; min-height:100vh; }
+    .main-content { flex:1; overflow:auto; }
+    .topbar { background:var(--card);border-bottom:1px solid var(--border);padding:var(--sp-4) var(--sp-8);display:flex;align-items:center;justify-content:space-between; }
+    .project-grid { display:grid; grid-template-columns:repeat(auto-fill, minmax(320px, 1fr)); gap:var(--sp-6); }
+    .project-card { background:var(--card); border-radius:var(--radius); border:1px solid var(--border); padding:var(--sp-6); transition:var(--transition); cursor:pointer; height: 100%; display: flex; flex-direction: column; animation:fadeInUp 0.4s ease both;}
+    .project-card:hover { transform:translateY(-3px); box-shadow:var(--shadow-hover); border-color: var(--primary); }
+    .project-card-header { display:flex; justify-content:space-between; align-items:flex-start; margin-bottom:var(--sp-3); }
+    .project-title { font-size:var(--text-lg); font-weight:700; color:var(--text); margin-bottom:var(--sp-1); display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden;}
+    .project-category { font-size:var(--text-xs); color:var(--text-muted); text-transform:uppercase; letter-spacing:0.05em; font-weight:600;}
+    .project-desc { font-size:var(--text-sm); color:var(--text-muted); line-height:1.5; margin-bottom:var(--sp-4); flex:1; display:-webkit-box; -webkit-line-clamp:3; -webkit-box-orient:vertical; overflow:hidden;}
+    .project-meta { display:flex; flex-wrap:wrap; gap:var(--sp-3); font-size:var(--text-xs); color:var(--text-muted); padding-top:var(--sp-4); border-top:1px solid var(--border); margin-top:auto;}
+    .meta-item { display:flex; align-items:center; gap:var(--sp-1); }
+    .meta-item strong { color:var(--text); }
+    .filter-bar { display:flex; gap:var(--sp-4); margin-bottom:var(--sp-6); align-items:center; flex-wrap:wrap;}
+    .search-input { flex:1; min-width: 250px; }
+  </style>
+</head>
+<body>
+<div class="app-layout">
+  <!-- SIDEBAR -->
+  <aside class="sidebar">
+    <div class="sidebar-logo">🌸 FreelanceFlow</div>
+    <span class="sidebar-section-label">Main</span>
+    <a href="dashboard.html"     class="sidebar-link"><span class="icon">🏠</span> Dashboard</a>
+    <a href="projects.html"      class="sidebar-link active"><span class="icon">📁</span> My Projects</a>
+    <a href="freelancers.html"   class="sidebar-link"><span class="icon">👥</span> Browse Freelancers</a>
+    <span class="sidebar-section-label">Finance</span>
+    <a href="invoices.html"      class="sidebar-link"><span class="icon">🧾</span> Invoices</a>
+    <a href="payments.html"      class="sidebar-link"><span class="icon">💳</span> Payments</a>
+    <span class="sidebar-section-label">Account</span>
+    <a href="profile.html"       class="sidebar-link"><span class="icon">👤</span> Profile</a>
+    <a href="#" onclick="handleLogout()" class="sidebar-link" style="margin-top:auto;color:var(--danger-dark)"><span class="icon">🚪</span> Logout</a>
+  </aside>
+
+  <!-- MAIN -->
+  <div class="main-content">
+    <div class="topbar">
+      <div>
+        <h2 style="font-size:var(--text-2xl)">My Projects</h2>
+        <div style="font-size:var(--text-sm);color:var(--text-muted)">Manage and track all your posted projects</div>
+      </div>
+      <div style="display:flex;align-items:center;gap:var(--sp-4)">
+        <a href="project-create.html" class="btn btn-primary">+ New Project</a>
+        <div id="user-avatar" class="avatar avatar-md">C</div>
+      </div>
+    </div>
+
+    <div style="padding:var(--sp-8)">
+      <div class="filter-bar">
+        <input type="text" id="search-input" class="form-input search-input" placeholder="Search projects by title...">
+        <select id="status-filter" class="form-select" style="width: 200px;">
+          <option value="">All Statuses</option>
+          <option value="draft">Draft</option>
+          <option value="open">Open</option>
+          <option value="in_progress">In Progress</option>
+          <option value="completed">Completed</option>
+          <option value="cancelled">Cancelled</option>
+        </select>
+        <button class="btn btn-secondary" onclick="loadProjects()">Filter</button>
+      </div>
+
+      <div id="projects-container" class="project-grid">
+        <!-- Skeleton Loaders -->
+        <div class="project-card"><div class="skeleton skeleton-title"></div><div class="skeleton skeleton-text"></div><div class="skeleton skeleton-text" style="width:60%"></div></div>
+        <div class="project-card"><div class="skeleton skeleton-title"></div><div class="skeleton skeleton-text"></div><div class="skeleton skeleton-text" style="width:60%"></div></div>
+        <div class="project-card"><div class="skeleton skeleton-title"></div><div class="skeleton skeleton-text"></div><div class="skeleton skeleton-text" style="width:60%"></div></div>
+      </div>
+      
+      <div id="empty-state" class="empty-state" style="display:none;">
+        <div class="empty-state-icon">📁</div>
+        <div class="empty-state-title">No projects found</div>
+        <p>You haven't posted any projects matching this criteria.</p>
+        <a href="project-create.html" class="btn btn-primary mt-4">Create Project</a>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div id="toast-container" class="toast-container"></div>
+
+<script src="../assets/js/api.js"></script>
+<script src="../assets/js/auth.js"></script>
+<script src="../assets/js/utils.js"></script>
+<script>
+  requireAuth(['client']);
+  populateUserInfo();
+
+  async function loadProjects() {
+    const container = document.getElementById('projects-container');
+    const emptyState = document.getElementById('empty-state');
+    const status = document.getElementById('status-filter').value;
+    const search = document.getElementById('search-input').value.toLowerCase();
+    
+    container.innerHTML = `<div class="project-card"><div class="skeleton skeleton-title"></div><div class="skeleton skeleton-text"></div><div class="skeleton skeleton-text" style="width:60%"></div></div>`.repeat(3);
+    emptyState.style.display = 'none';
+
+    try {
+      const params = {};
+      if (status) params.status = status;
+      
+      const data = await Projects.list(params);
+      
+      let filteredProjects = data.projects || [];
+      if (search) {
+        filteredProjects = filteredProjects.filter(p => p.title.toLowerCase().includes(search));
+      }
+
+      if (filteredProjects.length === 0) {
+        container.innerHTML = '';
+        emptyState.style.display = 'block';
+        return;
+      }
+
+      container.innerHTML = filteredProjects.map((p, i) => `
+        <div class="project-card" style="animation-delay:${i*0.05}s" onclick="location.href='project-detail.html?id=${p.project_id}'">
+          <div class="project-card-header">
+            <div>
+              <div class="project-category">${p.category_name || 'Uncategorized'}</div>
+              <div class="project-title">${p.title}</div>
+            </div>
+            ${renderBadge(p.status, '')}
+          </div>
+          <div class="project-desc">${p.description || 'No description provided.'}</div>
+          <div class="project-meta">
+            <div class="meta-item"><span>💰</span> <strong>${formatCurrency(p.budget)}</strong></div>
+            <div class="meta-item"><span>📅</span> <strong>${formatDate(p.end_date)}</strong></div>
+            <div class="meta-item" style="margin-left:auto;"><span>📋</span> <strong>${p.task_count || 0} tasks</strong></div>
+          </div>
+        </div>
+      `).join('');
+    } catch (err) {
+      showToast('Error', err.message, 'error');
+      container.innerHTML = '';
+    }
+  }
+
+  // Load initially
+  loadProjects();
+
+  // Search on enter
+  document.getElementById('search-input').addEventListener('keypress', function(e) {
+    if (e.key === 'Enter') loadProjects();
+  });
+</script>
+</body>
+</html>

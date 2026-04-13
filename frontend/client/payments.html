@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Payment History — FreelanceFlow</title>
+  <link rel="stylesheet" href="../assets/css/global.css">
+  <link rel="stylesheet" href="../assets/css/components.css">
+  <style>
+    .app-layout { display:flex; min-height:100vh; }
+    .main-content { flex:1; overflow:auto; padding:var(--sp-8); }
+    .topbar { margin-bottom:var(--sp-8); }
+  </style>
+</head>
+<body>
+<div class="app-layout">
+  <aside class="sidebar">
+    <div class="sidebar-logo">🌸 FreelanceFlow</div>
+    <span class="sidebar-section-label">Main</span>
+    <a href="dashboard.html"     class="sidebar-link"><span class="icon">🏠</span> Dashboard</a>
+    <a href="projects.html"      class="sidebar-link"><span class="icon">📁</span> My Projects</a>
+    <a href="freelancers.html"   class="sidebar-link"><span class="icon">👥</span> Browse Freelancers</a>
+    <span class="sidebar-section-label">Finance</span>
+    <a href="invoices.html"      class="sidebar-link"><span class="icon">🧾</span> Invoices</a>
+    <a href="payments.html"      class="sidebar-link active"><span class="icon">💳</span> Payments</a>
+    <span class="sidebar-section-label">Account</span>
+    <a href="profile.html"       class="sidebar-link"><span class="icon">👤</span> Profile</a>
+  </aside>
+
+  <div class="main-content">
+    <div class="topbar">
+      <h2 style="font-size:var(--text-2xl)">Payment History</h2>
+      <div style="font-size:var(--text-sm);color:var(--text-muted)">Record of all past transactions</div>
+    </div>
+
+    <div class="table-wrapper">
+      <table>
+        <thead>
+          <tr>
+            <th>Date</th>
+            <th>Transaction Ref</th>
+            <th>Invoice #</th>
+            <th>Mode</th>
+            <th>Amount Paid</th>
+            <th>Status</th>
+          </tr>
+        </thead>
+        <tbody id="payments-tbody">
+          <tr><td colspan="6" class="text-center text-muted">Loading payments...</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<div id="toast-container" class="toast-container"></div>
+
+<script src="../assets/js/api.js"></script>
+<script src="../assets/js/auth.js"></script>
+<script src="../assets/js/utils.js"></script>
+<script>
+  requireAuth(['client']);
+
+  async function loadPayments() {
+    const tbody = document.getElementById('payments-tbody');
+    try {
+      const data = await Payments.history();
+      if(!data.payments || data.payments.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="6" class="text-center text-muted">No payments made yet.</td></tr>`;
+        return;
+      }
+      
+      tbody.innerHTML = data.payments.map(p => `
+        <tr>
+          <td>${formatDate(p.payment_date, {hour:'2-digit', minute:'2-digit'})}</td>
+          <td style="font-family:var(--font-mono); font-size:var(--text-xs)">${p.transaction_ref || 'N/A'}</td>
+          <td><a href="invoices.html">${p.invoice_number}</a></td>
+          <td style="text-transform:uppercase">${p.payment_mode}</td>
+          <td style="font-weight:700">${formatCurrency(p.amount_paid)}</td>
+          <td>${renderBadge(p.status)}</td>
+        </tr>
+      `).join('');
+    } catch(err) {
+      tbody.innerHTML = `<tr><td colspan="6" class="text-center text-danger">${err.message}</td></tr>`;
+    }
+  }
+
+  loadPayments();
+</script>
+</body>
+</html>

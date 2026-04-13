@@ -1,0 +1,457 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Project Details — FreelanceFlow</title>
+  <link rel="stylesheet" href="../assets/css/global.css">
+  <link rel="stylesheet" href="../assets/css/components.css">
+  <link rel="stylesheet" href="../assets/css/animations.css">
+  <style>
+    .app-layout { display:flex; min-height:100vh; }
+    .main-content { flex:1; overflow:auto; display:flex; flex-direction:column; }
+    .topbar { background:var(--card);border-bottom:1px solid var(--border);padding:var(--sp-4) var(--sp-8); }
+    .project-header-info { display:flex; justify-content:space-between; align-items:flex-start; margin-bottom:var(--sp-4);}
+    .project-meta-strip { display:flex; gap:var(--sp-6); color:var(--text-muted); font-size:var(--text-sm); }
+    .project-meta-item { display:flex; align-items:center; gap:var(--sp-2); }
+    
+    .board-container { padding:var(--sp-6) var(--sp-8); flex:1; overflow-x:auto; display:flex;}
+    .kanban-board { display:flex; gap:var(--sp-6); width: 100%;}
+    .kanban-col { min-width:300px; max-width:350px; background:var(--bg-alt); border-radius:var(--radius); padding:var(--sp-4); display:flex; flex-direction:column; flex-shrink:0;}
+    .kanban-col-header { display:flex; justify-content:space-between; align-items:center; font-weight:700; color:var(--text); padding-bottom:var(--sp-3); border-bottom:2px solid var(--border); margin-bottom:var(--sp-4); text-transform:uppercase; font-size:var(--text-sm); letter-spacing:0.05em;}
+    .task-count { background:rgba(0,0,0,0.05); padding:2px 8px; border-radius:var(--radius-pill); font-size:var(--text-xs); }
+    .kanban-task { background:var(--card); border:1px solid var(--border); border-radius:var(--radius); padding:var(--sp-4); margin-bottom:var(--sp-3); transition:var(--transition); cursor:grab; animation:fadeInUp 0.3s ease both; }
+    .kanban-task:hover { box-shadow:var(--shadow); transform:translateY(-2px); border-color:var(--primary); }
+    .kanban-task-title { font-weight:600; font-size:var(--text-sm); margin-bottom:var(--sp-2); }
+    .kanban-task-meta { font-size:var(--text-xs); color:var(--text-muted); display:flex; justify-content:space-between; margin-top:var(--sp-3); padding-top:var(--sp-2); border-top:1px solid var(--border-hover);}
+    
+    /* Overrides for specific columns */
+    #col-draft .kanban-col-header { border-color: #D4CCE8; }
+    #col-pending .kanban-col-header { border-color: var(--warning); }
+    #col-active .kanban-col-header { border-color: var(--secondary); }
+    #col-review .kanban-col-header { border-color: var(--primary); }
+    #col-done .kanban-col-header { border-color: #2E7D32; }
+
+    /* Assign Modal */
+    .freelancer-result { display:flex; align-items:center; gap:var(--sp-3); padding:var(--sp-3); border:1px solid var(--border); border-radius:var(--radius); margin-bottom:var(--sp-2); cursor:pointer; transition:var(--transition-fast); }
+    .freelancer-result:hover, .freelancer-result.selected { border-color:var(--primary); background:var(--primary-light); }
+  </style>
+</head>
+<body>
+<div class="app-layout">
+  <aside class="sidebar">
+    <div class="sidebar-logo">🌸 FreelanceFlow</div>
+    <a href="projects.html" class="sidebar-link"><span class="icon">←</span> Back to Projects</a>
+  </aside>
+
+  <div class="main-content">
+    <div class="topbar">
+      <div id="project-header">
+        <div class="skeleton-title" style="width:300px;height:32px;"></div>
+        <div class="skeleton-text" style="width:200px;margin-top:10px;"></div>
+      </div>
+    </div>
+
+    <div class="board-container">
+      <div class="kanban-board">
+        <!-- Drafts -->
+        <div class="kanban-col" id="col-draft">
+          <div class="kanban-col-header">
+            <span>Drafts</span>
+            <span class="task-count" id="count-draft">0</span>
+          </div>
+          <button class="btn btn-outline btn-sm mb-4" style="width:100%" onclick="openTaskModal()">+ Add New Task</button>
+          <div id="tasks-draft" class="kanban-task-list"></div>
+        </div>
+
+        <!-- Pending (Assigned, awaiting acceptance) -->
+        <div class="kanban-col" id="col-pending">
+          <div class="kanban-col-header">
+            <span>Pending Acceptance</span>
+            <span class="task-count" id="count-pending">0</span>
+          </div>
+          <div id="tasks-pending" class="kanban-task-list"></div>
+        </div>
+
+        <!-- Active (In Progress) -->
+        <div class="kanban-col" id="col-active">
+          <div class="kanban-col-header">
+            <span>In Progress</span>
+            <span class="task-count" id="count-active">0</span>
+          </div>
+          <div id="tasks-active" class="kanban-task-list"></div>
+        </div>
+
+        <!-- Under Review (Submitted) -->
+        <div class="kanban-col" id="col-review">
+          <div class="kanban-col-header">
+            <span>Under Review</span>
+            <span class="task-count" id="count-review">0</span>
+          </div>
+          <div id="tasks-review" class="kanban-task-list"></div>
+        </div>
+
+        <!-- Done (Approved) -->
+        <div class="kanban-col" id="col-done">
+          <div class="kanban-col-header">
+            <span>Approved</span>
+            <span class="task-count" id="count-done">0</span>
+          </div>
+          <div id="tasks-done" class="kanban-task-list"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Task Create/Edit Modal -->
+<div class="modal-backdrop" id="task-modal">
+  <div class="modal">
+    <div class="modal-header">
+      <span class="modal-title">Create Task</span>
+      <button class="modal-close">✕</button>
+    </div>
+    <form id="task-form">
+      <div class="form-group">
+        <label class="form-label" for="task-title">Task Title</label>
+        <input type="text" id="task-title" class="form-input" required>
+      </div>
+      <div class="form-group">
+        <label class="form-label" for="task-desc">Description</label>
+        <textarea id="task-desc" class="form-textarea" rows="4"></textarea>
+      </div>
+      <div class="grid-2">
+        <div class="form-group">
+          <label class="form-label" for="task-priority">Priority</label>
+          <select id="task-priority" class="form-select">
+            <option value="low">Low</option>
+            <option value="medium" selected>Medium</option>
+            <option value="high">High</option>
+            <option value="urgent">Urgent</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="task-hours">Est. Hours</label>
+          <input type="number" id="task-hours" class="form-input" min="1" placeholder="Optional">
+        </div>
+      </div>
+      <div class="form-group">
+        <label class="form-label" for="task-deadline">Deadline</label>
+        <input type="date" id="task-deadline" class="form-input">
+      </div>
+      <div class="modal-footer">
+        <button type="submit" class="btn btn-primary" id="task-save-btn">Save Task</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- Assign Freelancer Modal -->
+<div class="modal-backdrop" id="assign-modal">
+  <div class="modal" style="max-height: 80vh; display:flex; flex-direction:column;">
+    <div class="modal-header" style="flex-shrink:0;">
+      <span class="modal-title">Assign Freelancer</span>
+      <button class="modal-close">✕</button>
+    </div>
+    <input type="text" id="assign-search" class="form-input mb-4" placeholder="Search by name or skills..." style="flex-shrink:0;">
+    <div id="assign-list" style="overflow-y:auto; flex:1; min-height:200px;">
+      <!-- Populated via JS -->
+    </div>
+    <div class="modal-footer" style="flex-shrink:0;">
+      <button class="btn btn-ghost" onclick="closeModal('assign-modal')">Cancel</button>
+      <button class="btn btn-primary" id="confirm-assign-btn" disabled>Assign Task</button>
+    </div>
+  </div>
+</div>
+
+<!-- Review Deliverable Modal -->
+<div class="modal-backdrop" id="review-modal">
+  <div class="modal">
+    <div class="modal-header">
+      <span class="modal-title">Review Submission</span>
+      <button class="modal-close">✕</button>
+    </div>
+    <div id="submission-details" class="mb-6 card-flat bg-alt"></div>
+    <div class="form-group">
+      <label class="form-label">Action</label>
+      <select id="review-action" class="form-select mb-4">
+        <option value="approve">✅ Approve Task</option>
+        <option value="revision">🔄 Request Revision</option>
+      </select>
+    </div>
+    <div class="form-group">
+      <label class="form-label">Feedback / Notes</label>
+      <textarea id="review-feedback" class="form-textarea" rows="3" placeholder="Provide feedback to the freelancer..."></textarea>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-primary" id="submit-review-btn">Submit Review</button>
+    </div>
+  </div>
+</div>
+
+
+<div id="toast-container" class="toast-container"></div>
+
+<script src="../assets/js/api.js"></script>
+<script src="../assets/js/auth.js"></script>
+<script src="../assets/js/utils.js"></script>
+<script>
+  requireAuth(['client']);
+  const projectId = new URLSearchParams(window.location.search).get('id');
+  let currentProject = null;
+  let tasks = [];
+  let currentAssignTaskId = null;
+  let selectedFreelancerId = null;
+  let deliverablesCache = {};
+  let currentReviewTaskId = null;
+
+  async function loadProject() {
+    try {
+      currentProject = await Projects.get(projectId);
+      
+      const header = document.getElementById('project-header');
+      header.innerHTML = `
+        <div class="project-header-info">
+          <div>
+            <h1 style="font-size:var(--text-3xl); margin-bottom:var(--sp-2)">${currentProject.title}</h1>
+            ${renderBadge(currentProject.status)}
+            <p style="margin-top:var(--sp-2); max-width:800px;">${currentProject.description}</p>
+          </div>
+          ${currentProject.status === 'open' || currentProject.status === 'in_progress' ? `
+            <button class="btn btn-outline" onclick="generateInvoice()">🧾 Generate Invoice</button>
+          ` : ''}
+        </div>
+        <div class="project-meta-strip">
+          <div class="project-meta-item">💰 <strong>Budget:</strong> ${formatCurrency(currentProject.budget)}</div>
+          <div class="project-meta-item">📅 <strong>Deadline:</strong> ${formatDate(currentProject.end_date)}</div>
+          <div class="project-meta-item">📁 <strong>Category:</strong> ${currentProject.category_name}</div>
+        </div>
+      `;
+      await fetchTasks();
+    } catch (err) {
+      showToast('Error', 'Failed to load project details', 'error');
+    }
+  }
+
+  async function fetchTasks() {
+    try {
+      const resp = await api.get(`/projects/${projectId}/tasks`);
+      tasks = resp.tasks || [];
+      renderBoard();
+    } catch (err) {
+      showToast('Error', 'Failed to load tasks', 'error');
+    }
+  }
+
+  function renderBoard() {
+    const cols = { draft:[], pending:[], active:[], review:[], done:[] };
+    
+    tasks.forEach(t => {
+      if (t.status === 'draft') cols.draft.push(t);
+      else if (t.status === 'pending_acceptance') cols.pending.push(t);
+      else if (['accepted', 'in_progress'].includes(t.status)) cols.active.push(t);
+      else if (t.status === 'submitted') cols.review.push(t);
+      else if (['approved', 'completed'].includes(t.status)) cols.done.push(t);
+      else cols.active.push(t); // Catch-all
+    });
+
+    ['draft', 'pending', 'active', 'review', 'done'].forEach(c => {
+      document.getElementById(`count-${c}`).textContent = cols[c].length;
+      document.getElementById(`tasks-${c}`).innerHTML = cols[c].map(t => createTaskCard(t)).join('');
+    });
+  }
+
+  function createTaskCard(t) {
+    let actionsHTML = '';
+    
+    if (t.status === 'draft') {
+      actionsHTML = `<button class="btn btn-sm btn-outline mt-2 w-100" onclick="openAssignModal(${t.task_id}, event)">👤 Assign</button>`;
+    } else if (t.status === 'submitted') {
+      actionsHTML = `<button class="btn btn-sm btn-primary mt-2 w-100" onclick="openReviewModal(${t.task_id}, event)">👀 Review</button>`;
+    }
+
+    return `
+      <div class="kanban-task" data-id="${t.task_id}">
+        ${renderBadge(t.priority, '')}
+        <div class="kanban-task-title mt-2">${t.title}</div>
+        ${t.assigned_to ? `<div style="font-size:var(--text-xs); color:var(--primary-dark)">Assigned ID: ${t.assigned_to}</div>` : ''}
+        ${actionsHTML}
+        <div class="kanban-task-meta">
+          <span>${t.estimated_hours ? t.estimated_hours+'h est' : ''}</span>
+          ${t.deadline ? `<span>⏰ ${formatDate(t.deadline)}</span>` : ''}
+        </div>
+      </div>
+    `;
+  }
+
+  // --- Task Creation ---
+  function openTaskModal() {
+    document.getElementById('task-form').reset();
+    openModal('task-modal');
+  }
+
+  document.getElementById('task-form').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const btn = document.getElementById('task-save-btn');
+    setLoading(btn, true);
+    
+    try {
+      const payload = {
+        project_id: projectId,
+        title: document.getElementById('task-title').value,
+        description: document.getElementById('task-desc').value,
+        priority: document.getElementById('task-priority').value,
+        deadline: document.getElementById('task-deadline').value || undefined,
+        estimated_hours: parseFloat(document.getElementById('task-hours').value) || undefined
+      };
+      
+      await Tasks.create(payload);
+      showToast('Success', 'Task created successfully', 'success');
+      closeModal('task-modal');
+      fetchTasks();
+    } catch (err) {
+      showToast('Error', err.message, 'error');
+    } finally {
+      setLoading(btn, false, 'Save Task');
+    }
+  });
+
+  // --- Assign Modal ---
+  async function openAssignModal(taskId, event) {
+    if(event) event.stopPropagation();
+    currentAssignTaskId = taskId;
+    selectedFreelancerId = null;
+    document.getElementById('confirm-assign-btn').disabled = true;
+    document.getElementById('assign-search').value = '';
+    openModal('assign-modal');
+    searchFreelancers();
+  }
+
+  const searchFreelancers = debounce(async () => {
+    const query = document.getElementById('assign-search').value;
+    const list = document.getElementById('assign-list');
+    list.innerHTML = `<div style="text-align:center; padding:var(--sp-4)"><span class="spinner"></span></div>`;
+    
+    try {
+      const data = await Freelancers.list({ search: query, per_page: 20 });
+      if(!data.freelancers.length) {
+        list.innerHTML = `<div class="text-center text-muted p-4">No freelancers found.</div>`;
+        return;
+      }
+      
+      list.innerHTML = data.freelancers.map(f => `
+        <div class="freelancer-result" id="fl-${f.freelancer_id}" onclick="selectFreelancer(${f.freelancer_id})">
+          ${renderAvatar(f.user?.full_name, f.user?.profile_pic, 'md')}
+          <div style="flex:1">
+            <div style="font-weight:600">${f.user?.full_name || 'Freelancer'} (${f.hourly_rate ? '₹'+f.hourly_rate+'/hr' : 'N/A'})</div>
+            <div style="font-size:var(--text-xs); color:var(--text-muted)">${f.skills || 'No skills listed'}</div>
+          </div>
+          ${renderBadge(f.status || 'available')}
+        </div>
+      `).join('');
+    } catch (err) {
+      list.innerHTML = `<div class="text-danger p-4">${err.message}</div>`;
+    }
+  }, 300);
+
+  document.getElementById('assign-search').addEventListener('input', searchFreelancers);
+
+  function selectFreelancer(id) {
+    document.querySelectorAll('.freelancer-result').forEach(el => el.classList.remove('selected'));
+    document.getElementById(`fl-${id}`).classList.add('selected');
+    selectedFreelancerId = id;
+    document.getElementById('confirm-assign-btn').disabled = false;
+  }
+
+  document.getElementById('confirm-assign-btn').addEventListener('click', async () => {
+    if(!selectedFreelancerId) return;
+    const btn = document.getElementById('confirm-assign-btn');
+    setLoading(btn, true);
+    try {
+      // Create assignment
+      await api.post('/tasks/assign', {
+        task_id: currentAssignTaskId,
+        freelancer_id: selectedFreelancerId,
+        message: "I'd like to assign this task to you."
+      });
+      showToast('Assigned', 'Task successfully assigned!', 'success');
+      closeModal('assign-modal');
+      fetchTasks();
+    } catch(err) {
+      showToast('Error', err.message, 'error');
+    } finally {
+      setLoading(btn, false, 'Assign Task');
+    }
+  });
+
+
+  // --- Review Modal ---
+  async function openReviewModal(taskId, event) {
+    if (event) event.stopPropagation();
+    currentReviewTaskId = taskId;
+    const detailsEl = document.getElementById('submission-details');
+    detailsEl.innerHTML = 'Loading submission details...';
+    openModal('review-modal');
+    
+    try {
+      const data = await Deliverables.forTask(taskId);
+      const dels = data.deliverables || [];
+      if(dels.length === 0) {
+        detailsEl.innerHTML = 'No deliverables found.';
+      } else {
+        const latest = dels[0]; // Assuming desc order
+        detailsEl.innerHTML = `
+          <strong>Submitted:</strong> ${formatRelativeTime(latest.submitted_at)}<br>
+          <div class="mt-2" style="padding:var(--sp-3);background:#fff;border-radius:var(--radius-sm);border:1px solid var(--border)">
+            ${latest.description || 'No description provided.'}
+          </div>
+          ${latest.file_url ? `<a href="${latest.file_url}" target="_blank" class="btn btn-sm btn-outline mt-2">📎 View Attachment</a>` : ''}
+        `;
+        deliverablesCache[taskId] = latest.deliverable_id;
+      }
+    } catch(err) {
+      detailsEl.innerHTML = `<span class="text-danger">Error: ${err.message}</span>`;
+    }
+  }
+
+  document.getElementById('submit-review-btn').addEventListener('click', async () => {
+    const action = document.getElementById('review-action').value;
+    const feedback = document.getElementById('review-feedback').value;
+    const btn = document.getElementById('submit-review-btn');
+    
+    setLoading(btn, true);
+    try {
+      if (action === 'approve') {
+        await Tasks.approve(currentReviewTaskId);
+      } else if (action === 'revision') {
+        await Tasks.revision(currentReviewTaskId, feedback);
+      }
+      showToast('Success', 'Review submitted successfully', 'success');
+      closeModal('review-modal');
+      fetchTasks();
+    } catch(err) {
+      showToast('Error', err.message, 'error');
+    } finally {
+      setLoading(btn, false, 'Submit Review');
+    }
+  });
+
+  // Invoice Generation
+  async function generateInvoice() {
+    try {
+      const res = await Invoices.generate(projectId, { notes: 'Generated from Client Portal' });
+      showToast('Invoice Generated', `Invoice ${res.invoice.InvoiceNumber} created successfully!`, 'success');
+      setTimeout(() => location.href = 'invoices.html', 1500);
+    } catch(err) {
+      showToast('Failed to generate invoice', err.message, 'error');
+    }
+  }
+
+  if (projectId) {
+    loadProject();
+  } else {
+    window.location.href = 'projects.html';
+  }
+</script>
+</body>
+</html>

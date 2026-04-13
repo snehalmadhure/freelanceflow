@@ -1,0 +1,245 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Task Details — FreelanceFlow</title>
+  <link rel="stylesheet" href="../assets/css/global.css">
+  <link rel="stylesheet" href="../assets/css/components.css">
+  <link rel="stylesheet" href="../assets/css/animations.css">
+  <style>
+    .app-layout { display:flex; min-height:100vh; }
+    .main-content { flex:1; overflow:auto; display:flex; flex-direction:column; padding:var(--sp-8); background:var(--bg); }
+    .task-header { display:flex; justify-content:space-between; align-items:flex-start; margin-bottom:var(--sp-6); }
+    .tracker-widget { background:var(--card); border:1px solid var(--primary); border-radius:var(--radius); padding:var(--sp-6); text-align:center; box-shadow:var(--shadow-hover); }
+    .timer-display { font-family:var(--font-mono); font-size:var(--text-4xl); font-weight:700; margin:var(--sp-4) 0; color:var(--text); }
+  </style>
+</head>
+<body>
+<div class="app-layout">
+  <aside class="sidebar">
+    <div class="sidebar-logo">🌸 FreelanceFlow</div>
+    <a href="tasks.html" class="sidebar-link"><span class="icon">←</span> Back to Tasks</a>
+  </aside>
+
+  <div class="main-content">
+    <div class="task-header" id="task-header">
+      <div class="skeleton-title" style="width:300px;height:32px;"></div>
+    </div>
+
+    <div class="grid-2">
+      <!-- Left col: Task Details & Submission -->
+      <div style="display:flex; flex-direction:column; gap:var(--sp-6)">
+        <div class="card card-flat">
+          <h3 style="margin-bottom:var(--sp-4)">Task Description</h3>
+          <p id="task-desc" style="color:var(--text-muted); line-height:1.6; white-space:pre-wrap;">Loading...</p>
+        </div>
+
+        <div class="card card-flat">
+          <h3 style="margin-bottom:var(--sp-4)">Submit Deliverable</h3>
+          <form id="submission-form">
+            <div class="form-group">
+              <label class="form-label" for="sub-desc">Work Notes / description</label>
+              <textarea id="sub-desc" class="form-textarea" rows="4" placeholder="Describe what you completed..."></textarea>
+            </div>
+            <div class="form-group">
+              <label class="form-label" for="sub-file">Attachment URL (Optional)</label>
+              <input type="url" id="sub-file" class="form-input" placeholder="https://github.com/... or Google Drive link">
+            </div>
+            <button type="submit" class="btn btn-primary" id="submit-work-btn" style="width:100%">Submit Work for Review</button>
+          </form>
+        </div>
+      </div>
+
+      <!-- Right col: Time Tracker -->
+      <div>
+        <div class="tracker-widget animate-fade-in-up">
+          <h3 style="margin-bottom:var(--sp-2)">Time Tracker</h3>
+          <p style="font-size:var(--text-sm); color:var(--text-muted)">Track time spent on this task accurately</p>
+          
+          <div class="timer-display" id="timer-display">00:00:00</div>
+          
+          <div style="display:flex; justify-content:center; gap:var(--sp-4); margin-bottom:var(--sp-4)">
+            <button class="btn btn-secondary" id="start-btn" onclick="startTimer()">▶ Start</button>
+            <button class="btn btn-danger" id="stop-btn" onclick="stopTimer()" disabled>⏹ Stop</button>
+          </div>
+
+          <div class="divider"></div>
+
+          <form id="manual-log-form" style="text-align:left">
+            <h4 style="font-size:var(--text-sm); margin-bottom:var(--sp-3)">Log Manual Time</h4>
+            <div class="grid-2">
+               <div class="form-group">
+                 <label class="form-label">Hours</label>
+                 <input type="number" id="manual-hours" class="form-input" step="0.1" min="0" required>
+               </div>
+               <div class="form-group">
+                 <label class="form-label">&nbsp;</label>
+                 <button type="submit" class="btn btn-outline w-100" id="log-time-btn">Log Time</button>
+               </div>
+            </div>
+          </form>
+        </div>
+        
+        <div class="card card-flat mt-6">
+          <h3 style="margin-bottom:var(--sp-4); font-size:var(--text-lg)">Recent Time Logs</h3>
+          <div id="time-logs-list">
+            <!-- Rendered by JS -->
+            <p class="text-muted text-sm pb-2">No time logged yet.</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div id="toast-container" class="toast-container"></div>
+
+<script src="../assets/js/api.js"></script>
+<script src="../assets/js/auth.js"></script>
+<script src="../assets/js/utils.js"></script>
+<script>
+  requireAuth(['freelancer']);
+  const taskId = new URLSearchParams(window.location.search).get('id');
+  let currentTask = null;
+  
+  // Timer State
+  let timerInterval;
+  let startTime;
+  let elapsedSeconds = 0;
+  let isTracking = false;
+
+  async function loadTask() {
+    try {
+      currentTask = await Tasks.get(taskId);
+      const header = document.getElementById('task-header');
+      header.innerHTML = `
+        <div>
+          <h1 style="font-size:var(--text-3xl); margin-bottom:var(--sp-2)">${currentTask.title}</h1>
+          <div style="display:flex; gap:var(--sp-3); align-items:center;">
+             ${renderBadge(currentTask.status)}
+             ${renderBadge(currentTask.priority, '')}
+             <span class="text-muted text-sm">📅 Due: ${formatDate(currentTask.deadline)}</span>
+          </div>
+        </div>
+      `;
+      document.getElementById('task-desc').textContent = currentTask.description || 'No description provided.';
+      
+      // Load logs
+      loadTimeLogs();
+    } catch(err) {
+      showToast('Error', 'Failed to load task', 'error');
+    }
+  }
+
+  async function loadTimeLogs() {
+    try {
+      const resp = await TimeLogs.forTask(taskId);
+      const list = document.getElementById('time-logs-list');
+      if(!resp.timelogs || resp.timelogs.length === 0) {
+        list.innerHTML = `<p class="text-muted text-sm pb-2">No time logged yet.</p>`;
+        return;
+      }
+      list.innerHTML = resp.timelogs.map(l => `
+        <div style="display:flex; justify-content:space-between; border-bottom:1px solid var(--border); padding:var(--sp-2) 0;">
+          <span style="font-size:var(--text-sm); font-weight:600">${formatHours(l.hours)}</span>
+          <span style="font-size:var(--text-xs); color:var(--text-muted)">${formatDate(l.created_at)}</span>
+        </div>
+      `).join('');
+    } catch(err) {
+      console.error(err);
+    }
+  }
+
+  // Timer logic
+  function updateTimerDisplay() {
+    const hours = Math.floor(elapsedSeconds / 3600).toString().padStart(2, '0');
+    const mins = Math.floor((elapsedSeconds % 3600) / 60).toString().padStart(2, '0');
+    const secs = (elapsedSeconds % 60).toString().padStart(2, '0');
+    document.getElementById('timer-display').textContent = `${hours}:${mins}:${secs}`;
+  }
+
+  function startTimer() {
+    isTracking = true;
+    startTime = Date.now() - (elapsedSeconds * 1000);
+    document.getElementById('start-btn').disabled = true;
+    document.getElementById('stop-btn').disabled = false;
+    
+    timerInterval = setInterval(() => {
+      elapsedSeconds = Math.floor((Date.now() - startTime) / 1000);
+      updateTimerDisplay();
+    }, 1000);
+  }
+
+  async function stopTimer() {
+    isTracking = false;
+    clearInterval(timerInterval);
+    document.getElementById('start-btn').disabled = false;
+    document.getElementById('stop-btn').disabled = true;
+    
+    const hoursToLog = elapsedSeconds / 3600;
+    if(hoursToLog < 0.01) {
+      showToast('Info', 'Time too short to log.', 'info');
+      elapsedSeconds = 0;
+      updateTimerDisplay();
+      return;
+    }
+    
+    try {
+      await TimeLogs.log({ task_id: taskId, hours: parseFloat(hoursToLog.toFixed(2)) });
+      showToast('Success', 'Time logged successfully', 'success');
+      elapsedSeconds = 0;
+      updateTimerDisplay();
+      loadTimeLogs();
+    } catch(err) {
+      showToast('Error logging time', err.message, 'error');
+    }
+  }
+
+  // Manual Log
+  document.getElementById('manual-log-form').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const hours = parseFloat(document.getElementById('manual-hours').value);
+    const btn = document.getElementById('log-time-btn');
+    setLoading(btn, true);
+    try {
+      await TimeLogs.log({ task_id: taskId, hours });
+      showToast('Success', 'Manual time logged', 'success');
+      document.getElementById('manual-hours').value = '';
+      loadTimeLogs();
+    } catch(err) {
+      showToast('Error', err.message, 'error');
+    } finally {
+      setLoading(btn, false, 'Log Time');
+    }
+  });
+
+  // Submission
+  document.getElementById('submission-form').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const btn = document.getElementById('submit-work-btn');
+    setLoading(btn, true);
+    try {
+      const desc = document.getElementById('sub-desc').value;
+      const fileUrl = document.getElementById('sub-file').value;
+      
+      await Deliverables.submit({
+        task_id: taskId,
+        description: desc,
+        file_url: fileUrl || ''
+      });
+      // Also mark task as submitted
+      await Tasks.submit(taskId);
+      showToast('Success', 'Deliverable submitted for review! 🎉', 'success');
+      setTimeout(() => location.href = 'tasks.html', 1500);
+    } catch(err) {
+      showToast('Error', err.message, 'error');
+      setLoading(btn, false, 'Submit Work for Review');
+    }
+  });
+
+  if(taskId) loadTask();
+  else location.href = 'tasks.html';
+</script>
+</body>
+</html>

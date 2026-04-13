@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Client Profile — FreelanceFlow</title>
+  <link rel="stylesheet" href="../assets/css/global.css">
+  <link rel="stylesheet" href="../assets/css/components.css">
+  <style>
+    .app-layout { display:flex; min-height:100vh; }
+    .main-content { flex:1; overflow:auto; padding:var(--sp-8); background:var(--bg); display:flex; justify-content:center;}
+    .profile-card { background:var(--card); border:1px solid var(--border); border-radius:var(--radius-lg); padding:var(--sp-8); width:100%; max-width:600px; box-shadow:var(--shadow);}
+  </style>
+</head>
+<body>
+<div class="app-layout">
+  <aside class="sidebar">
+    <div class="sidebar-logo">🌸 FreelanceFlow</div>
+    <span class="sidebar-section-label">Main</span>
+    <a href="dashboard.html"     class="sidebar-link"><span class="icon">🏠</span> Dashboard</a>
+    <a href="projects.html"      class="sidebar-link"><span class="icon">📁</span> My Projects</a>
+    <span class="sidebar-section-label">Account</span>
+    <a href="profile.html"       class="sidebar-link active"><span class="icon">👤</span> Profile</a>
+  </aside>
+
+  <div class="main-content">
+    <div class="profile-card">
+      <h2 style="margin-bottom:var(--sp-6)">Client Profile Settings</h2>
+      <form id="client-profile-form">
+        <div class="form-group">
+          <label class="form-label" for="full-name">Full Name</label>
+          <input type="text" id="full-name" class="form-input">
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="company-name">Company Name</label>
+          <input type="text" id="company-name" class="form-input">
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="industry">Industry</label>
+          <input type="text" id="industry" class="form-input" placeholder="e.g. Technology, Finance...">
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="website">Website (Optional)</label>
+          <input type="url" id="website" class="form-input" placeholder="https://...">
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="profile-pic">Avatar URL (Optional)</label>
+          <input type="url" id="profile-pic" class="form-input" placeholder="https://...">
+        </div>
+        <button type="submit" class="btn btn-primary" id="save-btn" style="width:100%; margin-top:var(--sp-4)">Save Changes</button>
+      </form>
+    </div>
+  </div>
+</div>
+
+<div id="toast-container" class="toast-container"></div>
+<script src="../assets/js/api.js"></script>
+<script src="../assets/js/auth.js"></script>
+<script src="../assets/js/utils.js"></script>
+<script>
+  requireAuth(['client']);
+
+  async function loadProfile() {
+    try {
+      const data = await api.get('/clients/profile');
+      document.getElementById('full-name').value = data.user?.full_name || '';
+      document.getElementById('company-name').value = data.company_name || '';
+      document.getElementById('industry').value = data.industry || '';
+      document.getElementById('website').value = data.website || '';
+      document.getElementById('profile-pic').value = data.user?.profile_pic || '';
+    } catch(err) {
+      showToast('Error', 'Failed to load profile', 'error');
+    }
+  }
+
+  document.getElementById('client-profile-form').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const btn = document.getElementById('save-btn');
+    setLoading(btn, true);
+    
+    try {
+      const payload = {
+        full_name: document.getElementById('full-name').value,
+        company_name: document.getElementById('company-name').value,
+        industry: document.getElementById('industry').value,
+        website: document.getElementById('website').value,
+        profile_pic: document.getElementById('profile-pic').value
+      };
+      
+      await api.patch('/clients/profile', payload);
+      showToast('Success', 'Profile updated successfully', 'success');
+      
+      // Update local storage info visually
+      let prof = getCurrentProfile();
+      if(prof) {
+         prof.full_name = payload.full_name;
+         prof.profile_pic = payload.profile_pic;
+         saveSession(localStorage.getItem('ff_token'), getCurrentUser(), prof);
+      }
+    } catch(err) {
+      showToast('Error', err.message, 'error');
+    } finally {
+      setLoading(btn, false, 'Save Changes');
+    }
+  });
+
+  loadProfile();
+</script>
+</body>
+</html>

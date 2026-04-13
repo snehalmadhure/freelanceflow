@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Admin Dashboard — FreelanceFlow</title>
+  <link rel="stylesheet" href="../assets/css/global.css">
+  <link rel="stylesheet" href="../assets/css/components.css">
+  <style>
+    .app-layout { display:flex; min-height:100vh; }
+    .main-content { flex:1; overflow:auto; padding:var(--sp-8); background:var(--bg); }
+    .topbar { display:flex; justify-content:space-between; align-items:center; margin-bottom:var(--sp-8); }
+    .stat-row { display:grid; grid-template-columns:repeat(4, 1fr); gap:var(--sp-6); margin-bottom:var(--sp-8); }
+    .admin-card { background:var(--card); border-radius:var(--radius); border:1px solid var(--border); padding:var(--sp-6); display:flex; flex-direction:column; justify-content:center; align-items:center; text-align:center; box-shadow:var(--shadow-xs); }
+    .admin-stat-val { font-family:var(--font-heading); font-size:3rem; font-weight:700; color:var(--text); margin-bottom:var(--sp-2); line-height:1; }
+    .admin-stat-label { font-size:var(--text-sm); color:var(--text-muted); font-weight:600; text-transform:uppercase; letter-spacing:0.05em; }
+  </style>
+</head>
+<body>
+<div class="app-layout">
+  <aside class="sidebar">
+    <div class="sidebar-logo">🌸 FreelanceFlow <span class="badge badge-primary" style="margin-left:8px">Admin</span></div>
+    <span class="sidebar-section-label">Management</span>
+    <a href="dashboard.html"  class="sidebar-link active"><span class="icon">📊</span> Overview</a>
+    <a href="users.html"      class="sidebar-link"><span class="icon">👥</span> Users</a>
+    <a href="projects.html"   class="sidebar-link"><span class="icon">📁</span> Projects</a>
+    <a href="disputes.html"   class="sidebar-link"><span class="icon">⚖️</span> Disputes</a>
+    <span class="sidebar-section-label">System</span>
+    <a href="settings.html"   class="sidebar-link"><span class="icon">⚙️</span> Settings</a>
+    <a href="#" onclick="handleLogout()" class="sidebar-link" style="margin-top:auto;color:var(--danger-dark)"><span class="icon">🚪</span> Logout</a>
+  </aside>
+
+  <div class="main-content">
+    <div class="topbar">
+      <div>
+        <h2 style="font-size:var(--text-3xl)">Platform Overview</h2>
+        <div style="font-size:var(--text-sm);color:var(--text-muted)">Real-time statistics and revenue</div>
+      </div>
+    </div>
+
+    <div class="stat-row">
+      <div class="admin-card">
+        <div class="admin-stat-val" id="stat-revenue">₹0</div>
+        <div class="admin-stat-label text-primary">Total Revenue</div>
+      </div>
+      <div class="admin-card">
+        <div class="admin-stat-val" id="stat-users">0</div>
+        <div class="admin-stat-label">Total Users</div>
+      </div>
+      <div class="admin-card">
+        <div class="admin-stat-val" id="stat-projects">0</div>
+        <div class="admin-stat-label">Active Projects</div>
+      </div>
+      <div class="admin-card">
+        <div class="admin-stat-val text-danger" id="stat-disputes">0</div>
+        <div class="admin-stat-label text-danger">Open Disputes</div>
+      </div>
+    </div>
+
+    <div class="grid-2">
+      <div class="card card-flat">
+        <h3 style="margin-bottom:var(--sp-4)">Top Freelancers (Revenue)</h3>
+        <div class="table-wrapper">
+          <table>
+            <thead>
+              <tr>
+                <th>Freelancer</th>
+                <th style="text-align:right">Total Earned</th>
+              </tr>
+            </thead>
+            <tbody id="top-fl-tbody">
+              <tr><td colspan="2" class="text-center text-muted">Loading...</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+      
+      <div class="card card-flat">
+        <h3 style="margin-bottom:var(--sp-4)">Recent Action Needed</h3>
+        <div id="action-needed">
+          <p class="text-muted text-center py-4">No critical actions pending.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script src="../assets/js/api.js"></script>
+<script src="../assets/js/auth.js"></script>
+<script src="../assets/js/utils.js"></script>
+<script>
+  requireAuth(['host']);
+
+  async function loadAdminDash() {
+    try {
+      const stats = await Admin.stats();
+      document.getElementById('stat-revenue').textContent = formatCurrency(stats.platform_revenue, '₹').split('.')[0];
+      document.getElementById('stat-users').textContent = stats.total_users;
+      document.getElementById('stat-projects').textContent = stats.active_projects;
+      document.getElementById('stat-disputes').textContent = stats.open_disputes;
+
+      const topFl = await Admin.topFreelancers();
+      const tbody = document.getElementById('top-fl-tbody');
+      if(topFl.freelancers && topFl.freelancers.length > 0) {
+        tbody.innerHTML = topFl.freelancers.slice(0,5).map(f => `
+          <tr>
+            <td>
+              <div style="font-weight:600">${f.user?.full_name || 'Anonymous'}</div>
+              <div style="font-size:var(--text-xs); color:var(--text-muted)">ID: ${f.freelancer_id}</div>
+            </td>
+            <td style="text-align:right; font-weight:700; color:var(--primary-dark)">${formatCurrency(f.total_earnings)}</td>
+          </tr>
+        `).join('');
+      } else {
+        tbody.innerHTML = `<tr><td colspan="2" class="text-center text-muted">No data available.</td></tr>`;
+      }
+      
+      if(stats.open_disputes > 0) {
+        document.getElementById('action-needed').innerHTML = `
+          <div style="background:var(--danger); border-radius:var(--radius); padding:var(--sp-4); text-align:center;">
+            <div style="font-size:2rem; margin-bottom:var(--sp-2)">⚖️</div>
+            <div style="font-weight:700; color:var(--danger-dark); margin-bottom:var(--sp-2)">You have ${stats.open_disputes} open disputes to resolve.</div>
+            <a href="disputes.html" class="btn btn-danger">Resolve Now</a>
+          </div>
+        `;
+      }
+    } catch(err) {
+      showToast('Error', err.message, 'error');
+    }
+  }
+
+  loadAdminDash();
+</script>
+</body>
+</html>

@@ -1,0 +1,405 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>FreelanceFlow — Where Great Work Finds Great People</title>
+  <meta name="description" content="FreelanceFlow connects talented freelancers with clients. Post projects, assign tasks, track progress, and get paid — all in one beautiful platform.">
+  <link rel="stylesheet" href="../assets/css/global.css">
+  <link rel="stylesheet" href="../assets/css/components.css">
+  <link rel="stylesheet" href="../assets/css/animations.css">
+  <style>
+    /* ── Hero ── */
+    .hero {
+      min-height: 92vh;
+      display: flex;
+      align-items: center;
+      position: relative;
+      overflow: hidden;
+      padding: var(--sp-16) 0;
+    }
+    .hero-bg {
+      position: absolute; inset: 0;
+      background: linear-gradient(135deg, #FDF6F0 0%, #FDE8EF 40%, #EDE6F5 70%, #E4F2EC 100%);
+      z-index: 0;
+    }
+    .blob-1 { position:absolute; width:500px; height:500px; top:-100px; right:-100px; background:var(--primary); filter:blur(80px); opacity:0.25; border-radius:50%; animation:blobFloat 10s ease-in-out infinite; }
+    .blob-2 { position:absolute; width:400px; height:400px; bottom:-50px; left:-80px;  background:var(--accent);  filter:blur(80px); opacity:0.2;  border-radius:50%; animation:blobFloat 12s ease-in-out infinite reverse; }
+    .blob-3 { position:absolute; width:300px; height:300px; top:40%;    right:30%;    background:var(--secondary);filter:blur:70px;opacity:0.18;border-radius:50%;animation:blobFloat 9s ease-in-out infinite; }
+
+    .hero-inner { position:relative; z-index:1; display:grid; grid-template-columns:1fr 1fr; gap:var(--sp-16); align-items:center; }
+
+    .hero-badge {
+      display:inline-flex; align-items:center; gap:var(--sp-2);
+      background:var(--primary-light); color:var(--primary-dark);
+      padding:var(--sp-2) var(--sp-4); border-radius:var(--radius-pill);
+      font-size:var(--text-sm); font-weight:600; margin-bottom:var(--sp-4);
+    }
+    .hero-title {
+      font-size: 3.5rem; line-height:1.1; margin-bottom:var(--sp-6);
+      background: linear-gradient(135deg, var(--text) 0%, var(--primary-dark) 60%, var(--accent-dark) 100%);
+      -webkit-background-clip:text; -webkit-text-fill-color:transparent;
+    }
+    .hero-subtitle { font-size:var(--text-lg); color:var(--text-muted); margin-bottom:var(--sp-8); line-height:1.7; }
+
+    .hero-cta { display:flex; gap:var(--sp-4); flex-wrap:wrap; }
+
+    .hero-visual {
+      position:relative; display:flex; flex-direction:column; gap:var(--sp-4);
+    }
+    .hero-card {
+      background:white; border-radius:var(--radius); padding:var(--sp-4) var(--sp-5);
+      box-shadow:var(--shadow-md); border:1px solid var(--border);
+      display:flex; align-items:center; gap:var(--sp-3);
+      animation:fadeInUp 0.6s ease both;
+    }
+    .hero-card:nth-child(2){ margin-left:40px; animation-delay:0.15s; }
+    .hero-card:nth-child(3){ animation-delay:0.3s; }
+    .hero-card-icon { width:40px; height:40px; border-radius:var(--radius); display:flex; align-items:center; justify-content:center; font-size:1.3rem; flex-shrink:0; }
+    .hero-card-text { font-size:var(--text-sm); }
+    .hero-card-title { font-weight:700; }
+    .hero-card-sub   { color:var(--text-muted); font-size:var(--text-xs); }
+
+    /* ── How it Works ── */
+    .section { padding: var(--sp-20) 0; }
+    .section-label { text-align:center; font-size:var(--text-sm); font-weight:700; letter-spacing:0.1em; text-transform:uppercase; color:var(--primary-dark); margin-bottom:var(--sp-3); }
+    .section-title { text-align:center; margin-bottom:var(--sp-3); }
+    .section-subtitle { text-align:center; color:var(--text-muted); max-width:560px; margin:0 auto var(--sp-12); }
+
+    .step-card {
+      background:var(--card); border-radius:var(--radius-lg); padding:var(--sp-8);
+      text-align:center; box-shadow:var(--shadow); border:1px solid var(--border);
+      position:relative; transition:var(--transition);
+    }
+    .step-card:hover { transform:translateY(-4px); box-shadow:var(--shadow-hover); }
+    .step-number {
+      width:52px; height:52px; border-radius:var(--radius-full);
+      display:flex; align-items:center; justify-content:center;
+      font-family:var(--font-heading); font-size:var(--text-xl); font-weight:700;
+      margin:0 auto var(--sp-5);
+    }
+    .step-number.one   { background:var(--primary-light); color:var(--primary-dark); }
+    .step-number.two   { background:var(--secondary-light); color:var(--secondary-dark); }
+    .step-number.three { background:var(--accent-light); color:var(--accent-dark); }
+
+    /* ── Features ── */
+    .feature-bg { background:var(--bg-alt); }
+    .feature-card {
+      background:var(--card); border-radius:var(--radius); padding:var(--sp-6);
+      box-shadow:var(--shadow); border:1px solid var(--border); transition:var(--transition);
+    }
+    .feature-card:hover { transform:translateY(-3px); box-shadow:var(--shadow-hover); }
+    .feature-icon {
+      font-size:2rem; margin-bottom:var(--sp-4);
+      width:56px; height:56px; border-radius:var(--radius);
+      display:flex; align-items:center; justify-content:center;
+    }
+    .feature-title { font-size:var(--text-lg); font-weight:700; margin-bottom:var(--sp-2); }
+    .feature-desc  { color:var(--text-muted); font-size:var(--text-sm); line-height:1.7; }
+
+    /* ── Testimonials ── */
+    .testimonial-card {
+      background:var(--card); border-radius:var(--radius-lg); padding:var(--sp-8);
+      box-shadow:var(--shadow); border:1px solid var(--border);
+    }
+    .testimonial-text { font-family:var(--font-heading); font-size:var(--text-lg); line-height:1.7; margin-bottom:var(--sp-5); color:var(--text); }
+    .testimonial-author { display:flex; align-items:center; gap:var(--sp-3); }
+
+    /* ── Stats Strip ── */
+    .stats-strip { background:linear-gradient(135deg,var(--primary),var(--accent)); padding:var(--sp-12) 0; }
+    .stats-strip-inner { display:grid; grid-template-columns:repeat(4,1fr); gap:var(--sp-6); text-align:center; }
+    .strip-stat-val  { font-family:var(--font-heading); font-size:var(--text-4xl); color:#fff; font-weight:700; }
+    .strip-stat-label{ color:rgba(255,255,255,0.8); font-size:var(--text-sm); margin-top:var(--sp-2); }
+
+    /* ── CTA Section ── */
+    .cta-section {
+      background:linear-gradient(135deg,var(--primary-light),var(--accent-light));
+      border-radius:var(--radius-lg); padding:var(--sp-16);
+      text-align:center; margin:var(--sp-20) 0;
+    }
+    .cta-section h2 { margin-bottom:var(--sp-4); }
+    .cta-section p  { color:var(--text-muted); margin-bottom:var(--sp-8); font-size:var(--text-lg); }
+
+    /* ── Wave Divider ── */
+    .wave { display:block; width:100%; }
+
+    /* ── Footer ── */
+    footer { background:var(--text); color:rgba(255,255,255,0.7); padding:var(--sp-12) 0 var(--sp-6); }
+    .footer-brand { font-family:var(--font-heading); font-size:var(--text-2xl); color:#fff; margin-bottom:var(--sp-2); }
+    .footer-tagline{ font-size:var(--text-sm); opacity:0.6; }
+    .footer-grid { display:grid; grid-template-columns:2fr 1fr 1fr 1fr; gap:var(--sp-8); margin-bottom:var(--sp-8); }
+    .footer-links h4 { color:#fff; font-size:var(--text-sm); font-weight:700; margin-bottom:var(--sp-4); letter-spacing:0.05em; text-transform:uppercase; }
+    .footer-links a  { display:block; color:rgba(255,255,255,0.6); font-size:var(--text-sm); margin-bottom:var(--sp-2); transition:var(--transition-fast); }
+    .footer-links a:hover { color:#fff; }
+    .footer-bottom { border-top:1px solid rgba(255,255,255,0.1); padding-top:var(--sp-6); display:flex; align-items:center; justify-content:space-between; font-size:var(--text-xs); }
+
+    @media(max-width:1024px){ .hero-inner{ grid-template-columns:1fr; } .hero-visual{ display:none; } }
+    @media(max-width:768px){ .stats-strip-inner{grid-template-columns:repeat(2,1fr);} .footer-grid{grid-template-columns:1fr 1fr;} .hero-title{font-size:2.5rem;} }
+  </style>
+</head>
+<body>
+
+<!-- ── Navbar ── -->
+<nav class="navbar">
+  <div class="navbar-inner">
+    <a href="/" class="navbar-brand">🌸 FreelanceFlow</a>
+    <ul class="navbar-nav hide-mobile">
+      <li><a href="#how-it-works" class="nav-link">How It Works</a></li>
+      <li><a href="#features" class="nav-link">Features</a></li>
+      <li><a href="#testimonials" class="nav-link">Reviews</a></li>
+    </ul>
+    <div style="display:flex;align-items:center;gap:var(--sp-3)">
+      <a href="/auth/login.html" class="btn btn-ghost">Log In</a>
+      <a href="/auth/register.html?role=client" class="btn btn-primary">I'm a Client</a>
+      <a href="/auth/register.html?role=freelancer" class="btn btn-outline">I'm a Freelancer</a>
+    </div>
+  </div>
+</nav>
+
+<!-- ── Hero ── -->
+<section class="hero">
+  <div class="hero-bg"></div>
+  <div class="blob-1"></div>
+  <div class="blob-2"></div>
+  <div class="blob-3"></div>
+  <div class="container">
+    <div class="hero-inner">
+      <div class="animate-fade-in-up">
+        <div class="hero-badge">🌸 The freelance platform built different</div>
+        <h1 class="hero-title">Where great work finds great people</h1>
+        <p class="hero-subtitle">Hire top freelancers, assign tasks, track progress in real time, and handle invoices & payments — all in one beautifully designed platform.</p>
+        <div class="hero-cta">
+          <a href="/auth/register.html?role=client" class="btn btn-primary btn-lg">Post a Project →</a>
+          <a href="/auth/register.html?role=freelancer" class="btn btn-outline btn-lg">Find Work</a>
+        </div>
+        <p style="margin-top:var(--sp-5);font-size:var(--text-xs);color:var(--text-muted);">✨ Free to join &nbsp;·&nbsp; No hidden fees &nbsp;·&nbsp; Secure payments</p>
+      </div>
+
+      <div class="hero-visual">
+        <div class="hero-card">
+          <div class="hero-card-icon" style="background:var(--primary-light)">✅</div>
+          <div class="hero-card-text">
+            <div class="hero-card-title">Task accepted!</div>
+            <div class="hero-card-sub">Rahul Sharma accepted Landing Page task</div>
+          </div>
+        </div>
+        <div class="hero-card">
+          <div class="hero-card-icon" style="background:var(--secondary-light)">💰</div>
+          <div class="hero-card-text">
+            <div class="hero-card-title">Payment received</div>
+            <div class="hero-card-sub">₹54,000 credited for E-commerce Project</div>
+          </div>
+        </div>
+        <div class="hero-card">
+          <div class="hero-card-icon" style="background:var(--accent-light)">⭐</div>
+          <div class="hero-card-text">
+            <div class="hero-card-title">New 5★ review</div>
+            <div class="hero-card-sub">"Exceptional work, delivered early!"</div>
+          </div>
+        </div>
+        <div class="hero-card delay-3">
+          <div class="hero-card-icon" style="background:var(--warning)">📋</div>
+          <div class="hero-card-text">
+            <div class="hero-card-title">Invoice INV-2026-001</div>
+            <div class="hero-card-sub">₹36,000 · Due Apr 20 · <span style="color:var(--secondary-dark);font-weight:600">SENT</span></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ── Stats Strip ── -->
+<div class="stats-strip">
+  <div class="container">
+    <div class="stats-strip-inner">
+      <div><div class="strip-stat-val">2,400+</div><div class="strip-stat-label">Registered Freelancers</div></div>
+      <div><div class="strip-stat-val">18K+</div><div class="strip-stat-label">Projects Completed</div></div>
+      <div><div class="strip-stat-val">₹12Cr+</div><div class="strip-stat-label">Paid Out to Freelancers</div></div>
+      <div><div class="strip-stat-val">4.9★</div><div class="strip-stat-label">Average Platform Rating</div></div>
+    </div>
+  </div>
+</div>
+
+<!-- ── How it Works ── -->
+<section class="section" id="how-it-works">
+  <div class="container-md">
+    <p class="section-label">Simple Process</p>
+    <h2 class="section-title">How FreelanceFlow Works</h2>
+    <p class="section-subtitle">Get from idea to delivery in three effortless steps.</p>
+    <div class="grid-3">
+      <div class="step-card animate-fade-in-up delay-1">
+        <div class="step-number one">1</div>
+        <h4 style="margin-bottom:var(--sp-3)">Post Your Project</h4>
+        <p style="color:var(--text-muted);font-size:var(--text-sm)">Describe your project, set a budget and deadline. Browse our curated directory of verified freelancers.</p>
+      </div>
+      <div class="step-card animate-fade-in-up delay-2">
+        <div class="step-number two">2</div>
+        <h4 style="margin-bottom:var(--sp-3)">Assign & Collaborate</h4>
+        <p style="color:var(--text-muted);font-size:var(--text-sm)">Assign tasks to freelancers. They accept, log hours, and submit work — you track everything in real time.</p>
+      </div>
+      <div class="step-card animate-fade-in-up delay-3">
+        <div class="step-number three">3</div>
+        <h4 style="margin-bottom:var(--sp-3)">Review & Pay Securely</h4>
+        <p style="color:var(--text-muted);font-size:var(--text-sm)">Approve deliverables, auto-generate invoices, and pay via Razorpay. Freelancers get paid instantly.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ── Features ── -->
+<section class="section feature-bg" id="features">
+  <div class="container">
+    <p class="section-label">Everything You Need</p>
+    <h2 class="section-title">Built for Modern Freelancing</h2>
+    <p class="section-subtitle">Every feature you need to run a professional freelance operation, beautifully designed.</p>
+    <div class="grid-3" style="gap:var(--sp-5)">
+      <div class="feature-card animate-fade-in-up delay-1">
+        <div class="feature-icon" style="background:var(--primary-light)">📋</div>
+        <div class="feature-title">Smart Task Assignment</div>
+        <p class="feature-desc">Assign tasks to specific freelancers with deadline, priority, and file attachments. Freelancers accept or decline with a message.</p>
+      </div>
+      <div class="feature-card animate-fade-in-up delay-2">
+        <div class="feature-icon" style="background:var(--secondary-light)">⏱️</div>
+        <div class="feature-title">Built-in Time Tracker</div>
+        <p class="feature-desc">Start/stop timer or manual hour entry. Total hours logged automatically feed into invoice calculations.</p>
+      </div>
+      <div class="feature-card animate-fade-in-up delay-3">
+        <div class="feature-icon" style="background:var(--accent-light)">🗂️</div>
+        <div class="feature-title">Kanban Project Board</div>
+        <p class="feature-desc">Visualize all tasks across their lifecycle — Pending → Accepted → In Progress → Submitted → Approved.</p>
+      </div>
+      <div class="feature-card animate-fade-in-up delay-4">
+        <div class="feature-icon" style="background:var(--warning)">🧾</div>
+        <div class="feature-title">Auto Invoice Generation</div>
+        <p class="feature-desc">One-click invoice generation from approved tasks. Download as PDF. Platform fee auto-deducted transparently.</p>
+      </div>
+      <div class="feature-card animate-fade-in-up delay-5">
+        <div class="feature-icon" style="background:var(--primary-light)">💳</div>
+        <div class="feature-title">Secure Payments</div>
+        <p class="feature-desc">Pay via Razorpay — UPI, Cards, Net Banking. Freelancers get earnings credited instantly upon payment.</p>
+      </div>
+      <div class="feature-card animate-fade-in-up delay-6">
+        <div class="feature-icon" style="background:var(--secondary-light)">🔔</div>
+        <div class="feature-title">Real-time Notifications</div>
+        <p class="feature-desc">Instant alerts for every task event — assignment, acceptance, submission, approval, payment, and reviews.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ── Testimonials ── -->
+<section class="section" id="testimonials">
+  <div class="container-md">
+    <p class="section-label">Happy Users</p>
+    <h2 class="section-title">What Our Community Says</h2>
+    <p class="section-subtitle">Real stories from clients and freelancers who've made FreelanceFlow their home.</p>
+    <div class="grid-3">
+      <div class="testimonial-card animate-fade-in-up delay-1">
+        <p class="testimonial-text">"FreelanceFlow made managing my 6 concurrent projects a breeze. The Kanban board and instant notifications are game-changers."</p>
+        <div class="testimonial-author">
+          <div class="avatar avatar-md" style="background:var(--primary-light);color:var(--primary-dark)">A</div>
+          <div>
+            <div style="font-weight:700;font-size:var(--text-sm)">Alice Chen</div>
+            <div style="color:var(--text-muted);font-size:var(--text-xs)">CTO, TechCorp Inc.</div>
+          </div>
+          <div class="stars ml-auto">★★★★★</div>
+        </div>
+      </div>
+      <div class="testimonial-card animate-fade-in-up delay-2">
+        <p class="testimonial-text">"As a designer, the accept/reject flow is perfect. I can review task details before committing, and the time tracker keeps me paid fairly."</p>
+        <div class="testimonial-author">
+          <div class="avatar avatar-md" style="background:var(--secondary-light);color:var(--secondary-dark)">P</div>
+          <div>
+            <div style="font-weight:700;font-size:var(--text-sm)">Priya Nair</div>
+            <div style="color:var(--text-muted);font-size:var(--text-xs)">UI/UX Designer</div>
+          </div>
+          <div class="stars ml-auto">★★★★★</div>
+        </div>
+      </div>
+      <div class="testimonial-card animate-fade-in-up delay-3">
+        <p class="testimonial-text">"The auto-invoice generation alone saves me 3 hours per week. Clean UI, fast payments, and excellent dispute resolution."</p>
+        <div class="testimonial-author">
+          <div class="avatar avatar-md" style="background:var(--accent-light);color:var(--accent-dark)">R</div>
+          <div>
+            <div style="font-weight:700;font-size:var(--text-sm)">Rahul Sharma</div>
+            <div style="color:var(--text-muted);font-size:var(--text-xs)">Full-Stack Developer</div>
+          </div>
+          <div class="stars ml-auto">★★★★★</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ── CTA ── -->
+<section class="container">
+  <div class="cta-section animate-fade-in-up">
+    <p style="font-size:2rem;margin-bottom:var(--sp-4)">🌸</p>
+    <h2>Ready to get started?</h2>
+    <p>Join thousands of professionals who've already made FreelanceFlow their go-to platform.</p>
+    <div style="display:flex;gap:var(--sp-4);justify-content:center;flex-wrap:wrap">
+      <a href="/auth/register.html?role=client" class="btn btn-primary btn-lg">Hire a Freelancer</a>
+      <a href="/auth/register.html?role=freelancer" class="btn btn-outline btn-lg">Start Earning</a>
+    </div>
+  </div>
+</section>
+
+<!-- ── Footer ── -->
+<footer>
+  <div class="container">
+    <div class="footer-grid">
+      <div>
+        <div class="footer-brand">🌸 FreelanceFlow</div>
+        <p class="footer-tagline">Where great work finds great people.</p>
+        <p style="font-size:var(--text-xs);margin-top:var(--sp-4);opacity:0.5">© 2026 FreelanceFlow. All rights reserved.</p>
+      </div>
+      <div class="footer-links">
+        <h4>Platform</h4>
+        <a href="#">How It Works</a>
+        <a href="#">Features</a>
+        <a href="#">Pricing</a>
+        <a href="#">Security</a>
+      </div>
+      <div class="footer-links">
+        <h4>For Clients</h4>
+        <a href="/auth/register.html?role=client">Post a Project</a>
+        <a href="#">Browse Freelancers</a>
+        <a href="#">Enterprise</a>
+      </div>
+      <div class="footer-links">
+        <h4>For Freelancers</h4>
+        <a href="/auth/register.html?role=freelancer">Find Work</a>
+        <a href="#">Earnings Calculator</a>
+        <a href="#">Success Stories</a>
+      </div>
+    </div>
+    <div class="footer-bottom">
+      <span>Built with 🌸 for the freelance community</span>
+      <div style="display:flex;gap:var(--sp-4)">
+        <a href="#" style="color:rgba(255,255,255,0.5)">Privacy Policy</a>
+        <a href="#" style="color:rgba(255,255,255,0.5)">Terms of Service</a>
+        <a href="#" style="color:rgba(255,255,255,0.5)">Contact</a>
+      </div>
+    </div>
+  </div>
+</footer>
+
+<script src="../assets/js/utils.js"></script>
+<script>
+  // Smooth scroll for anchor links
+  document.querySelectorAll('a[href^="#"]').forEach(link => {
+    link.addEventListener('click', e => {
+      e.preventDefault();
+      document.querySelector(link.getAttribute('href'))?.scrollIntoView({ behavior: 'smooth' });
+    });
+  });
+
+  // Animate elements on scroll
+  const observer = new IntersectionObserver(entries => {
+    entries.forEach(e => { if (e.isIntersecting) e.target.style.opacity = 1; });
+  }, { threshold: 0.1 });
+  document.querySelectorAll('.animate-fade-in-up').forEach(el => observer.observe(el));
+</script>
+</body>
+</html>

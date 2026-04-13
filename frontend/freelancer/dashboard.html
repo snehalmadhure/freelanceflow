@@ -1,0 +1,181 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Freelancer Dashboard — FreelanceFlow</title>
+  <link rel="stylesheet" href="../assets/css/global.css">
+  <link rel="stylesheet" href="../assets/css/components.css">
+  <link rel="stylesheet" href="../assets/css/animations.css">
+  <style>
+    .app-layout { display:flex; min-height:100vh; }
+    .main-content { flex:1; overflow:auto; display:flex; flex-direction:column; }
+    .dash-body { display:grid; grid-template-columns:1fr 340px; gap:var(--sp-8); padding:var(--sp-8); }
+    .topbar { background:var(--card); border-bottom:1px solid var(--border); padding:var(--sp-4) var(--sp-8); display:flex; align-items:center; justify-content:space-between; }
+    .greeting { font-family:var(--font-heading); font-size:var(--text-2xl); }
+    .widget-title { font-weight:700; font-family:var(--font-heading); font-size:var(--text-xl); margin-bottom:var(--sp-4); padding-bottom:var(--sp-3); border-bottom:1px solid var(--border);}
+  </style>
+</head>
+<body>
+<div class="app-layout">
+  <aside class="sidebar">
+    <div class="sidebar-logo">🌸 FreelanceFlow</div>
+    <span class="sidebar-section-label">Main</span>
+    <a href="dashboard.html"     class="sidebar-link active"><span class="icon">🏠</span> Dashboard</a>
+    <a href="tasks.html"         class="sidebar-link"><span class="icon">📋</span> My Tasks</a>
+    <a href="projects.html"      class="sidebar-link"><span class="icon">📁</span> Projects</a>
+    <a href="time-tracker.html"  class="sidebar-link"><span class="icon">⏱️</span> Time Tracker</a>
+    <span class="sidebar-section-label">Finance</span>
+    <a href="earnings.html"      class="sidebar-link"><span class="icon">💰</span> Earnings</a>
+    <a href="invoices.html"      class="sidebar-link"><span class="icon">🧾</span> Invoices</a>
+    <span class="sidebar-section-label">Account</span>
+    <a href="profile.html"       class="sidebar-link"><span class="icon">👤</span> Profile</a>
+    <a href="#" onclick="handleLogout()" class="sidebar-link" style="color:var(--danger-dark); margin-top:auto;"><span class="icon">🚪</span> Logout</a>
+  </aside>
+
+  <div class="main-content">
+    <div class="topbar">
+      <div>
+        <div class="greeting">Ready to work, <span id="user-name">Freelancer</span> 🚀</div>
+        <div style="font-size:var(--text-sm);color:var(--text-muted)" id="today-date"></div>
+      </div>
+      <div style="display:flex;align-items:center;gap:var(--sp-4)">
+        <label style="font-size:var(--text-sm);font-weight:600;color:var(--text-muted)">Availability:</label>
+        <select id="availability-select" class="form-select" style="width:150px;padding:var(--sp-2) var(--sp-3)">
+          <option value="available">🟢 Available</option>
+          <option value="busy">🟡 Busy</option>
+          <option value="unavailable">🔴 Unavailable</option>
+        </select>
+        <div id="user-avatar" class="avatar avatar-md">F</div>
+      </div>
+    </div>
+
+    <div class="dash-body">
+      <div>
+        <!-- Stats Row -->
+        <div class="grid-3 mb-8 animate-fade-in-up delay-1">
+          <div class="stat-card primary">
+            <div class="stat-icon primary">📋</div>
+            <div class="stat-label">Active Tasks</div>
+            <div class="stat-value" id="stat-active">-</div>
+          </div>
+          <div class="stat-card accent">
+            <div class="stat-icon accent">⏳</div>
+            <div class="stat-label">Pending Acceptance</div>
+            <div class="stat-value" id="stat-pending">-</div>
+          </div>
+          <div class="stat-card secondary">
+            <div class="stat-icon secondary">💰</div>
+            <div class="stat-label">Total Earnings</div>
+            <div class="stat-value" id="stat-earnings">-</div>
+          </div>
+        </div>
+
+        <!-- Upcoming Deadlines -->
+        <div class="card card-flat mb-6 animate-fade-in-up delay-2">
+          <div class="widget-title">Upcoming Deadlines (Active Tasks)</div>
+          <div id="active-tasks-list">
+             <div class="skeleton-text" style="height:40px; margin-bottom:10px;"></div>
+             <div class="skeleton-text" style="height:40px;"></div>
+          </div>
+        </div>
+      </div>
+
+      <div>
+        <!-- Performance / Profile Snapshot -->
+        <div class="card card-flat animate-fade-in-up delay-3 bg-alt" style="border:none">
+           <div style="text-align:center; padding-top:var(--sp-4)">
+             <div id="profile-avatar" class="avatar avatar-xl" style="margin:0 auto var(--sp-4)">F</div>
+             <h3 id="profile-name" style="margin-bottom:2px">Name</h3>
+             <p style="color:var(--text-muted); font-size:var(--text-sm)" id="profile-skills">Skills</p>
+           </div>
+           
+           <div class="divider"></div>
+           
+           <div class="grid-2 text-center">
+             <div>
+               <div style="font-size:var(--text-2xl); font-weight:700; color:var(--warning-dark)" id="profile-rating">-</div>
+               <div style="font-size:var(--text-xs); color:var(--text-muted)">Avg Rating</div>
+             </div>
+             <div>
+               <div style="font-size:var(--text-2xl); font-weight:700;" id="profile-rate">-</div>
+               <div style="font-size:var(--text-xs); color:var(--text-muted)">Hourly Rate</div>
+             </div>
+           </div>
+           
+           <div class="mt-6 text-center">
+             <a href="profile.html" class="btn btn-outline btn-sm">Edit Profile</a>
+           </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div id="toast-container" class="toast-container"></div>
+
+<script src="../assets/js/api.js"></script>
+<script src="../assets/js/auth.js"></script>
+<script src="../assets/js/utils.js"></script>
+<script>
+  requireAuth(['freelancer']);
+  populateUserInfo();
+  document.getElementById('today-date').textContent = new Date().toLocaleDateString('en-IN', {weekday:'long', year:'numeric', month:'long', day:'numeric'});
+
+  const availSelect = document.getElementById('availability-select');
+  
+  async function loadDashboard() {
+    try {
+      const [profileData, activeTasksData, pendingTasksData] = await Promise.all([
+        Freelancers.myProfile(),
+        Tasks.myTasks('accepted'),
+        Tasks.myTasks('pending_acceptance')
+      ]);
+
+      // Populate Profile
+      availSelect.value = profileData.status || 'available';
+      document.getElementById('profile-name').textContent = profileData.user?.full_name || 'Freelancer';
+      document.getElementById('profile-skills').textContent = profileData.skills || 'Add your skills';
+      document.getElementById('profile-rating').textContent = `${profileData.average_rating || '5.0'} ★`;
+      document.getElementById('profile-rate').textContent = `₹${profileData.hourly_rate || 0}`;
+      document.getElementById('stat-earnings').textContent = formatCurrency(profileData.total_earnings || 0);
+
+      // Populate Stats
+      document.getElementById('stat-active').textContent = activeTasksData.tasks?.length || 0;
+      document.getElementById('stat-pending').textContent = pendingTasksData.tasks?.length || 0;
+
+      // Render Active Tasks list
+      const tasksList = document.getElementById('active-tasks-list');
+      const active = activeTasksData.tasks || [];
+      if(active.length === 0) {
+        tasksList.innerHTML = `<div class="text-muted text-center py-4">No active tasks right now. Look for new assignments!</div>`;
+      } else {
+        tasksList.innerHTML = active.slice(0, 5).map(t => `
+          <div style="display:flex; justify-content:space-between; align-items:center; padding:var(--sp-3) 0; border-bottom:1px solid var(--border)">
+            <div>
+              <div style="font-weight:600; font-size:var(--text-sm)">${t.title}</div>
+              <div style="font-size:var(--text-xs); color:var(--text-muted)">Project: ${t.project_title}</div>
+            </div>
+            ${t.deadline ? `<span style="font-size:var(--text-xs); color:var(--danger-dark); font-weight:600 px-2 py-1 bg-danger rounded">Due ${formatDate(t.deadline)}</span>` : '<span class="text-muted text-xs">No Deadline</span>'}
+          </div>
+        `).join('');
+      }
+
+    } catch (err) {
+      showToast('Error', err.message, 'error');
+    }
+  }
+
+  availSelect.addEventListener('change', async () => {
+    try {
+      await Freelancers.updateAvailability(availSelect.value);
+      showToast('Success', `Availability set to ${availSelect.value}`, 'success');
+    } catch(err) {
+      showToast('Error', err.message, 'error');
+    }
+  });
+
+  loadDashboard();
+</script>
+</body>
+</html>

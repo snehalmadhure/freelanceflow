@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Browse Freelancers — FreelanceFlow</title>
+  <link rel="stylesheet" href="../assets/css/global.css">
+  <link rel="stylesheet" href="../assets/css/components.css">
+  <link rel="stylesheet" href="../assets/css/animations.css">
+  <style>
+    .app-layout { display:flex; min-height:100vh; }
+    .main-content { flex:1; overflow:auto; }
+    .topbar { background:var(--card);border-bottom:1px solid var(--border);padding:var(--sp-4) var(--sp-8);display:flex;align-items:center;justify-content:space-between; }
+    .freelancer-grid { display:grid; grid-template-columns:repeat(auto-fill, minmax(280px, 1fr)); gap:var(--sp-6); }
+    .fl-card { background:var(--card); border-radius:var(--radius); border:1px solid var(--border); padding:var(--sp-6); transition:var(--transition); text-align:center; animation:fadeInUp 0.4s ease both;}
+    .fl-card:hover { transform:translateY(-4px); box-shadow:var(--shadow-hover); border-color:var(--primary); }
+    .fl-avatar-wrap { position:relative; display:inline-block; margin-bottom:var(--sp-4); }
+    .fl-status-dot { position:absolute; bottom:2px; right:5px; width:14px; height:14px; border-radius:50%; border:2px solid var(--card); }
+    .fl-status-dot.available { background:#34A853; }
+    .fl-status-dot.busy { background:#FBBC05; }
+    .fl-status-dot.unavailable { background:#EA4335; }
+    .fl-name { font-size:var(--text-lg); font-weight:700; margin-bottom:var(--sp-1); }
+    .fl-skills { font-size:var(--text-xs); color:var(--text-muted); min-height:36px; margin-bottom:var(--sp-4); }
+    .fl-stats { display:flex; justify-content:space-between; border-top:1px solid var(--border); padding-top:var(--sp-4); font-size:var(--text-sm); }
+    .filter-bar { background:var(--card); padding:var(--sp-4) var(--sp-8); border-bottom:1px solid var(--border); display:flex; gap:var(--sp-4); align-items:center; flex-wrap:wrap;}
+    .search-wrap { flex:1; min-width:300px; position:relative;}
+  </style>
+</head>
+<body>
+<div class="app-layout">
+  <aside class="sidebar">
+    <div class="sidebar-logo">🌸 FreelanceFlow</div>
+    <span class="sidebar-section-label">Main</span>
+    <a href="dashboard.html"     class="sidebar-link"><span class="icon">🏠</span> Dashboard</a>
+    <a href="projects.html"      class="sidebar-link"><span class="icon">📁</span> My Projects</a>
+    <a href="freelancers.html"   class="sidebar-link active"><span class="icon">👥</span> Browse Freelancers</a>
+    <span class="sidebar-section-label">Finance</span>
+    <a href="invoices.html"      class="sidebar-link"><span class="icon">🧾</span> Invoices</a>
+    <a href="payments.html"      class="sidebar-link"><span class="icon">💳</span> Payments</a>
+    <span class="sidebar-section-label">Account</span>
+    <a href="profile.html"       class="sidebar-link"><span class="icon">👤</span> Profile</a>
+    <a href="#" onclick="handleLogout()" class="sidebar-link" style="margin-top:auto;color:var(--danger-dark)"><span class="icon">🚪</span> Logout</a>
+  </aside>
+
+  <div class="main-content">
+    <div class="topbar">
+      <div>
+        <h2 style="font-size:var(--text-2xl)">Talent Directory</h2>
+        <div style="font-size:var(--text-sm);color:var(--text-muted)">Find the perfect freelancer for your next project</div>
+      </div>
+      <div id="user-avatar" class="avatar avatar-md">C</div>
+    </div>
+
+    <div class="filter-bar">
+      <div class="search-wrap">
+        <input type="text" id="search-input" class="form-input" placeholder="Search by name, tags, or skills e.g., 'React', 'Design'...">
+      </div>
+      <select id="status-filter" class="form-select" style="width: 150px;">
+        <option value="">Any Status</option>
+        <option value="available">🟢 Available</option>
+        <option value="busy">🟡 Busy</option>
+      </select>
+    </div>
+
+    <div style="padding:var(--sp-8)">
+      <div id="freelancers-container" class="freelancer-grid">
+        <!-- JS rendered -->
+      </div>
+      <div id="empty-state" class="empty-state" style="display:none">
+        <div class="empty-state-icon">🔍</div>
+        <div class="empty-state-title">No freelancers found</div>
+        <p>Try adjusting your search filters.</p>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div id="toast-container" class="toast-container"></div>
+
+<script src="../assets/js/api.js"></script>
+<script src="../assets/js/auth.js"></script>
+<script src="../assets/js/utils.js"></script>
+<script>
+  requireAuth(['client', 'host']);
+  populateUserInfo();
+
+  const loadFreelancers = debounce(async () => {
+    const container = document.getElementById('freelancers-container');
+    const emptyState = document.getElementById('empty-state');
+    
+    const search = document.getElementById('search-input').value.trim();
+    const status = document.getElementById('status-filter').value;
+
+    container.innerHTML = `<div class="fl-card"><div class="skeleton-avatar" style="margin:0 auto var(--sp-4)"></div><div class="skeleton-title" style="margin:0 auto"></div></div>`.repeat(4);
+    emptyState.style.display = 'none';
+
+    try {
+      const params = {};
+      if (search) params.search = search;
+      if (status) params.status = status;
+
+      const data = await Freelancers.list(params);
+      
+      if (!data.freelancers || data.freelancers.length === 0) {
+        container.innerHTML = '';
+        emptyState.style.display = 'block';
+        return;
+      }
+
+      container.innerHTML = data.freelancers.map((f, i) => `
+        <div class="fl-card" style="animation-delay:${i*0.05}s">
+          <div class="fl-avatar-wrap">
+            ${renderAvatar(f.user?.full_name, f.profile_pic, 'xl')}
+            <div class="fl-status-dot ${f.status || 'available'}" title="${f.status || 'available'}"></div>
+          </div>
+          <div class="fl-name">${f.user?.full_name || 'Anonymous'}</div>
+          <div class="fl-skills">${truncate(f.skills, 70) || 'No core skills listed'}</div>
+          <div class="fl-stats">
+            <div>
+              <div style="font-size:var(--text-xs); color:var(--text-muted)">Rate</div>
+              <div style="font-weight:700">₹${f.hourly_rate}/hr</div>
+            </div>
+            <div>
+              <div style="font-size:var(--text-xs); color:var(--text-muted)">Rating</div>
+              <div style="font-weight:700">⭐ ${f.average_rating || 'New'}</div>
+            </div>
+            <div>
+              <div style="font-size:var(--text-xs); color:var(--text-muted)">Earned</div>
+              <div style="font-weight:700">${formatCurrency(f.total_earnings || 0)}</div>
+            </div>
+          </div>
+          <button class="btn btn-outline w-100 mt-4" onclick="viewProfile(${f.freelancer_id})">View Profile</button>
+        </div>
+      `).join('');
+    } catch(err) {
+      container.innerHTML = '';
+      showToast('Error', err.message, 'error');
+    }
+  }, 300);
+
+  document.getElementById('search-input').addEventListener('input', loadFreelancers);
+  document.getElementById('status-filter').addEventListener('change', loadFreelancers);
+
+  function viewProfile(id) {
+    showToast('Info', `Navigating to freelancer profile ID: ${id} (Implementation coming soon!)`, 'info');
+    // Implement dedicated profile view later
+  }
+
+  loadFreelancers();
+</script>
+</body>
+</html>

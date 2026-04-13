@@ -1,0 +1,220 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>My Tasks — FreelanceFlow</title>
+  <link rel="stylesheet" href="../assets/css/global.css">
+  <link rel="stylesheet" href="../assets/css/components.css">
+  <link rel="stylesheet" href="../assets/css/animations.css">
+  <style>
+    .app-layout { display:flex; min-height:100vh; }
+    .main-content { flex:1; overflow:auto; }
+    .topbar { background:var(--card);border-bottom:1px solid var(--border);padding:var(--sp-4) var(--sp-8);display:flex;align-items:center;justify-content:space-between; }
+    .tabs { display:flex; gap:var(--sp-2); margin-bottom:var(--sp-6); background:var(--bg-alt); padding:4px; border-radius:var(--radius-pill); width:fit-content; }
+    .tab-btn { padding:var(--sp-2) var(--sp-5); border-radius:var(--radius-pill); font-size:var(--text-sm); font-weight:600; cursor:pointer; border:none; background:none; color:var(--text-muted); transition:var(--transition-fast); }
+    .tab-btn.active { background:var(--card); color:var(--text); box-shadow:var(--shadow-xs); }
+    .task-card { background:var(--card);border-radius:var(--radius);border:1px solid var(--border);padding:var(--sp-5);margin-bottom:var(--sp-4);transition:var(--transition);animation:fadeInUp 0.4s ease both; }
+    .task-card:hover { box-shadow:var(--shadow); }
+    .task-card.pending { border-left:4px solid var(--warning-dark); }
+    .task-card.accepted { border-left:4px solid var(--secondary-dark); }
+    .task-card.submitted { border-left:4px solid var(--primary-dark); }
+    .task-card.approved  { border-left:4px solid #2E7D32; }
+    .task-meta { display:flex;gap:var(--sp-4);flex-wrap:wrap;font-size:var(--text-xs);color:var(--text-muted);margin:var(--sp-3) 0; }
+    .accept-btn { background:var(--secondary);color:var(--text);border:none;padding:var(--sp-2) var(--sp-5);border-radius:var(--radius-pill);font-weight:700;cursor:pointer;transition:var(--transition-fast);font-size:var(--text-sm); }
+    .accept-btn:hover { background:var(--secondary-dark);transform:translateY(-1px); }
+    .reject-btn { background:var(--danger);color:var(--danger-dark);border:none;padding:var(--sp-2) var(--sp-5);border-radius:var(--radius-pill);font-weight:700;cursor:pointer;transition:var(--transition-fast);font-size:var(--text-sm); }
+    .reject-btn:hover { background:var(--danger-dark);color:#fff;transform:translateY(-1px); }
+  </style>
+</head>
+<body>
+<div class="app-layout">
+  <!-- SIDEBAR -->
+  <aside class="sidebar">
+    <div class="sidebar-logo">🌸 FreelanceFlow</div>
+    <span class="sidebar-section-label">Main</span>
+    <a href="dashboard.html"    class="sidebar-link"><span class="icon">🏠</span> Dashboard</a>
+    <a href="tasks.html"         class="sidebar-link active"><span class="icon">📋</span> My Tasks</a>
+    <a href="projects.html"      class="sidebar-link"><span class="icon">📁</span> Projects</a>
+    <a href="time-tracker.html"  class="sidebar-link"><span class="icon">⏱️</span> Time Tracker</a>
+    <span class="sidebar-section-label">Finance</span>
+    <a href="earnings.html"      class="sidebar-link"><span class="icon">💰</span> Earnings</a>
+    <a href="invoices.html"      class="sidebar-link"><span class="icon">🧾</span> Invoices</a>
+    <span class="sidebar-section-label">Account</span>
+    <a href="profile.html"       class="sidebar-link"><span class="icon">👤</span> Profile</a>
+    <a href="#" onclick="handleLogout()" class="sidebar-link" style="color:var(--danger-dark)"><span class="icon">🚪</span> Logout</a>
+  </aside>
+
+  <!-- MAIN -->
+  <div class="main-content">
+    <div class="topbar">
+      <div>
+        <h2 style="font-size:var(--text-2xl)">My Tasks</h2>
+        <div style="font-size:var(--text-sm);color:var(--text-muted)">Review, accept, track, and submit your work</div>
+      </div>
+      <div style="display:flex;align-items:center;gap:var(--sp-3)">
+        <!-- Availability toggle -->
+        <label style="font-size:var(--text-sm);font-weight:600;color:var(--text-muted)">Availability:</label>
+        <select id="availability-select" class="form-select" style="width:150px;padding:var(--sp-2) var(--sp-3)">
+          <option value="available">🟢 Available</option>
+          <option value="busy">🟡 Busy</option>
+          <option value="unavailable">🔴 Unavailable</option>
+        </select>
+        <div id="user-avatar" class="avatar avatar-md">R</div>
+      </div>
+    </div>
+
+    <div style="padding:var(--sp-8)">
+      <!-- Tabs -->
+      <div class="tabs">
+        <button class="tab-btn active" onclick="switchTab('pending_acceptance',    this)" id="tab-pending">⏳ Pending Acceptance</button>
+        <button class="tab-btn"        onclick="switchTab('accepted',    this)" id="tab-accepted">✅ Active</button>
+        <button class="tab-btn"        onclick="switchTab('submitted',   this)" id="tab-submitted">📤 Submitted</button>
+        <button class="tab-btn"        onclick="switchTab('approved',     this)" id="tab-approved">🎉 Approved</button>
+      </div>
+
+      <div id="tasks-container">
+        <!-- Skeleton -->
+        <div class="task-card pending">
+          <div class="skeleton skeleton-title" style="width:50%"></div>
+          <div class="skeleton skeleton-text" style="width:80%"></div>
+          <div class="skeleton skeleton-text" style="width:40%"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Reject modal -->
+<div class="modal-backdrop" id="reject-modal">
+  <div class="modal">
+    <div class="modal-header">
+      <span class="modal-title">Decline Task</span>
+      <button class="modal-close">✕</button>
+    </div>
+    <p style="font-size:var(--text-sm);color:var(--text-muted);margin-bottom:var(--sp-4)">Optionally provide a reason — the client will be notified.</p>
+    <div class="form-group">
+      <label class="form-label" for="reject-msg">Reason (optional)</label>
+      <textarea id="reject-msg" class="form-textarea" placeholder="e.g. I'm fully booked until next month..." rows="3"></textarea>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-ghost" onclick="closeModal('reject-modal')">Cancel</button>
+      <button class="btn btn-danger" id="confirm-reject-btn" onclick="confirmReject()">Decline Task</button>
+    </div>
+  </div>
+</div>
+
+<div id="toast-container" class="toast-container"></div>
+
+<script src="../assets/js/api.js"></script>
+<script src="../assets/js/auth.js"></script>
+<script src="../assets/js/utils.js"></script>
+<script>
+  requireAuth(['freelancer']);
+  populateUserInfo();
+
+  let currentTab   = 'pending_acceptance';
+  let rejectTaskId = null;
+
+  async function loadTasks(status) {
+    const container = document.getElementById('tasks-container');
+    container.innerHTML = `<div class="task-card"><div class="skeleton skeleton-title" style="width:50%"></div><div class="skeleton skeleton-text"></div></div>`.repeat(3);
+
+    try {
+      const data = await Tasks.myTasks(status);
+      if (!data.tasks?.length) {
+        container.innerHTML = `<div class="empty-state"><div class="empty-state-icon">📋</div><div class="empty-state-title">No tasks here</div><p>Tasks in this category will appear here.</p></div>`;
+        return;
+      }
+      container.innerHTML = data.tasks.map((t,i) => `
+        <div class="task-card ${t.status}" style="animation-delay:${i*0.08}s">
+          <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:var(--sp-4)">
+            <div style="flex:1">
+              <div style="display:flex;align-items:center;gap:var(--sp-3);margin-bottom:var(--sp-2)">
+                <span style="font-weight:700;font-size:var(--text-base)">${t.title}</span>
+                ${renderBadge(t.priority, '')}
+                ${renderBadge(t.status, '')}
+              </div>
+              <p style="font-size:var(--text-sm);color:var(--text-muted);margin:0">${truncate(t.description, 100)}</p>
+              <div class="task-meta">
+                <span>📁 ${t.project_title || 'Unknown Project'}</span>
+                <span>📅 Due ${formatDate(t.deadline)}</span>
+                <span>⏱️ ~${formatHours(t.estimated_hours)} estimated</span>
+              </div>
+            </div>
+            <div style="display:flex;flex-direction:column;gap:var(--sp-2);flex-shrink:0">
+              ${t.status === 'pending_acceptance' ? `
+                <button class="accept-btn" onclick="acceptTask(${t.task_id}, this)">✓ Accept</button>
+                <button class="reject-btn" onclick="openReject(${t.task_id})">✗ Decline</button>
+              ` : `
+                <a href="task-detail.html?id=${t.task_id}" class="btn btn-outline btn-sm">View Task →</a>
+              `}
+            </div>
+          </div>
+        </div>
+      `).join('');
+    } catch(err) {
+      container.innerHTML = `<div class="empty-state"><div class="empty-state-icon">⚠️</div><p>${err.message}</p></div>`;
+    }
+  }
+
+  function switchTab(status, btn) {
+    currentTab = status;
+    document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    loadTasks(status);
+  }
+
+  async function acceptTask(id, btn) {
+    btn.disabled = true; btn.textContent = '…';
+    try {
+      await Tasks.accept(id);
+      showToast('Task accepted! 🎉', 'The client has been notified.', 'success');
+      loadTasks(currentTab);
+    } catch(err) {
+      showToast('Error', err.message, 'error');
+      btn.disabled = false; btn.textContent = '✓ Accept';
+    }
+  }
+
+  function openReject(id) {
+    rejectTaskId = id;
+    document.getElementById('reject-msg').value = '';
+    openModal('reject-modal');
+  }
+
+  async function confirmReject() {
+    const msg = document.getElementById('reject-msg').value.trim();
+    const btn = document.getElementById('confirm-reject-btn');
+    setLoading(btn, true, 'Decline Task');
+    try {
+      await Tasks.reject(rejectTaskId, msg);
+      closeModal('reject-modal');
+      showToast('Task declined', 'The client has been notified.', 'info');
+      loadTasks(currentTab);
+    } catch(err) {
+      showToast('Error', err.message, 'error');
+    } finally {
+      setLoading(btn, false, 'Decline Task');
+    }
+  }
+
+  // Availability toggle
+  const availSelect = document.getElementById('availability-select');
+  (async () => {
+    try {
+      const profile = await Freelancers.myProfile();
+      availSelect.value = profile.status || 'available';
+    } catch {}
+  })();
+  availSelect.addEventListener('change', async () => {
+    try {
+      await Freelancers.updateAvailability(availSelect.value);
+      showToast('Availability updated', `You are now ${availSelect.value}`, 'success');
+    } catch(err) { showToast('Error', err.message, 'error'); }
+  });
+
+  loadTasks('pending_acceptance');
+</script>
+</body>
+</html>

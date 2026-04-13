@@ -1,0 +1,244 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Create Account — FreelanceFlow</title>
+  <meta name="description" content="Join FreelanceFlow as a client or freelancer and start collaborating today.">
+  <link rel="stylesheet" href="../assets/css/global.css">
+  <link rel="stylesheet" href="../assets/css/components.css">
+  <link rel="stylesheet" href="../assets/css/animations.css">
+  <style>
+    body { min-height:100vh; display:flex; align-items:center; justify-content:center; position:relative; overflow:hidden; padding:var(--sp-8) var(--sp-4); }
+    .auth-bg { position:fixed; inset:0; z-index:0; background:linear-gradient(135deg,#FDF6F0 0%,#FDE8EF 50%,#EDE6F5 100%); }
+    .blob-a  { position:fixed;width:400px;height:400px;top:-100px;right:-60px;background:var(--primary);filter:blur(80px);opacity:0.22;border-radius:50%;animation:blobFloat 10s ease-in-out infinite; }
+    .blob-b  { position:fixed;width:350px;height:350px;bottom:-60px;left:-60px;background:var(--accent);filter:blur(80px);opacity:0.18;border-radius:50%;animation:blobFloat 12s ease-in-out infinite reverse; }
+
+    .auth-card { position:relative;z-index:1;background:rgba(255,255,255,0.88);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);border-radius:var(--radius-lg);box-shadow:var(--shadow-lg);border:1px solid var(--border);padding:var(--sp-10);width:100%;max-width:520px;animation:fadeInUp 0.5s ease both; }
+    .auth-logo { font-family:var(--font-heading);font-size:var(--text-2xl);color:var(--primary-dark);text-align:center;margin-bottom:var(--sp-6); }
+    .auth-title { font-size:var(--text-2xl);text-align:center;margin-bottom:var(--sp-2); }
+    .auth-subtitle { text-align:center;color:var(--text-muted);font-size:var(--text-sm);margin-bottom:var(--sp-8); }
+
+    /* Step indicator */
+    .steps { display:flex;align-items:center;justify-content:center;gap:0;margin-bottom:var(--sp-8); }
+    .step-bubble {
+      width:32px;height:32px;border-radius:50%;display:flex;align-items:center;justify-content:center;
+      font-size:var(--text-xs);font-weight:700;background:var(--border);color:var(--text-muted);
+      transition:var(--transition);position:relative;z-index:1;
+    }
+    .step-bubble.active { background:var(--primary);color:#fff; }
+    .step-bubble.done   { background:var(--secondary-dark);color:#fff; }
+    .step-line { flex:1;height:2px;background:var(--border);max-width:60px;transition:var(--transition); }
+    .step-line.done { background:var(--secondary-dark); }
+
+    /* Role cards */
+    .role-cards { display:grid;grid-template-columns:1fr 1fr;gap:var(--sp-4); }
+    .role-card {
+      border:2px solid var(--border);border-radius:var(--radius);padding:var(--sp-6);
+      cursor:pointer;transition:var(--transition);text-align:center;
+    }
+    .role-card:hover { border-color:var(--primary);background:var(--primary-light); }
+    .role-card.selected { border-color:var(--primary-dark);background:var(--primary-light);box-shadow:0 0 0 3px rgba(244,167,185,0.25); }
+    .role-card-icon { font-size:2.5rem;margin-bottom:var(--sp-3); }
+    .role-card-title { font-family:var(--font-heading);font-size:var(--text-xl);font-weight:700;margin-bottom:var(--sp-2); }
+    .role-card-desc  { font-size:var(--text-xs);color:var(--text-muted);line-height:1.6; }
+
+    .step-panel { display:none; }
+    .step-panel.active { display:block; }
+
+    .auth-footer { text-align:center;margin-top:var(--sp-6);font-size:var(--text-sm);color:var(--text-muted); }
+    .auth-footer a { color:var(--primary-dark);font-weight:600; }
+
+    .error-banner { background:var(--danger);color:var(--danger-dark);border-radius:var(--radius);padding:var(--sp-3) var(--sp-4);font-size:var(--text-sm);margin-bottom:var(--sp-4);display:none; }
+    .error-banner.show { display:block; }
+  </style>
+</head>
+<body>
+  <div class="auth-bg"></div>
+  <div class="blob-a"></div>
+  <div class="blob-b"></div>
+
+  <div class="auth-card">
+    <a href="/public/index.html" class="auth-logo">🌸 FreelanceFlow</a>
+    <h1 class="auth-title">Create your account</h1>
+    <p class="auth-subtitle">Join thousands of professionals on FreelanceFlow</p>
+
+    <!-- Step indicator -->
+    <div class="steps">
+      <div class="step-bubble active" id="step-bubble-1">1</div>
+      <div class="step-line" id="step-line-1"></div>
+      <div class="step-bubble" id="step-bubble-2">2</div>
+    </div>
+
+    <div class="error-banner" id="error-banner"></div>
+
+    <!-- Step 1: Role selection -->
+    <div class="step-panel active" id="step-1">
+      <p style="text-align:center;font-size:var(--text-sm);color:var(--text-muted);margin-bottom:var(--sp-5)">Choose how you'll use FreelanceFlow</p>
+      <div class="role-cards">
+        <div class="role-card" id="role-client" onclick="selectRole('client')">
+          <div class="role-card-icon">🧑‍💼</div>
+          <div class="role-card-title">I'm a Client</div>
+          <p class="role-card-desc">I want to hire freelancers, post projects, and manage work.</p>
+        </div>
+        <div class="role-card" id="role-freelancer" onclick="selectRole('freelancer')">
+          <div class="role-card-icon">👨‍💻</div>
+          <div class="role-card-title">I'm a Freelancer</div>
+          <p class="role-card-desc">I want to find work, accept tasks, and get paid for my skills.</p>
+        </div>
+      </div>
+      <button id="next-btn" class="btn btn-primary btn-lg" style="width:100%;margin-top:var(--sp-6)" onclick="goToStep2()" disabled>
+        Continue →
+      </button>
+    </div>
+
+    <!-- Step 2: Form -->
+    <div class="step-panel" id="step-2">
+      <form id="register-form" novalidate>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:var(--sp-4)">
+          <div class="form-group" id="fn-group">
+            <label class="form-label" for="first-name">First Name</label>
+            <input type="text" id="first-name" class="form-input" placeholder="Rahul" required>
+            <span class="form-error">Required</span>
+          </div>
+          <div class="form-group" id="ln-group">
+            <label class="form-label" for="last-name">Last Name</label>
+            <input type="text" id="last-name" class="form-input" placeholder="Sharma">
+          </div>
+        </div>
+
+        <!-- Client-only fields -->
+        <div id="client-fields">
+          <div class="form-group">
+            <label class="form-label" for="company">Company Name <span style="color:var(--text-muted);font-weight:400">(optional)</span></label>
+            <input type="text" id="company" class="form-input" placeholder="Acme Corp">
+          </div>
+        </div>
+
+        <!-- Freelancer-only fields -->
+        <div id="freelancer-fields" style="display:none">
+          <div class="form-group">
+            <label class="form-label" for="skills">Skills <span style="font-size:var(--text-xs);color:var(--text-muted)">(comma-separated)</span></label>
+            <input type="text" id="skills" class="form-input" placeholder="React, Node.js, Python">
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="hourly-rate">Hourly Rate (₹)</label>
+            <input type="number" id="hourly-rate" class="form-input" placeholder="1500" min="0">
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label" for="email">Email Address</label>
+          <input type="email" id="email" class="form-input" placeholder="you@example.com" autocomplete="email" required>
+          <span class="form-error">Please enter a valid email</span>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label" for="password">Password</label>
+          <input type="password" id="password" class="form-input" placeholder="Min 8 characters" autocomplete="new-password" required>
+          <span class="form-hint">Use at least 8 characters with a mix of letters and numbers</span>
+          <span class="form-error">Password must be at least 8 characters</span>
+        </div>
+
+        <div style="display:flex;align-items:flex-start;gap:var(--sp-2);margin-bottom:var(--sp-6)">
+          <input type="checkbox" id="terms" style="accent-color:var(--primary);margin-top:3px">
+          <label for="terms" style="font-size:var(--text-sm);color:var(--text-muted);line-height:1.5">
+            I agree to the <a href="#" style="color:var(--primary-dark)">Terms of Service</a> and <a href="#" style="color:var(--primary-dark)">Privacy Policy</a>
+          </label>
+        </div>
+
+        <div style="display:flex;gap:var(--sp-3)">
+          <button type="button" class="btn btn-ghost" onclick="goToStep1()">← Back</button>
+          <button type="submit" id="register-btn" class="btn btn-primary btn-lg" style="flex:1">Create Account 🌸</button>
+        </div>
+      </form>
+    </div>
+
+    <p class="auth-footer">Already have an account? <a href="/auth/login.html">Log in</a></p>
+  </div>
+
+  <div id="toast-container" class="toast-container"></div>
+
+  <script src="../assets/js/api.js"></script>
+  <script src="../assets/js/auth.js"></script>
+  <script src="../assets/js/utils.js"></script>
+  <script>
+    let selectedRole = null;
+
+    // Pre-select from URL param
+    const urlRole = new URLSearchParams(location.search).get('role');
+    if (urlRole === 'client' || urlRole === 'freelancer') { selectRole(urlRole); }
+
+    function selectRole(role) {
+      selectedRole = role;
+      document.getElementById('role-client').classList.toggle('selected', role === 'client');
+      document.getElementById('role-freelancer').classList.toggle('selected', role === 'freelancer');
+      document.getElementById('next-btn').disabled = false;
+    }
+
+    function goToStep2() {
+      if (!selectedRole) return;
+      document.getElementById('step-1').classList.remove('active');
+      document.getElementById('step-2').classList.add('active');
+      document.getElementById('step-bubble-1').classList.remove('active');
+      document.getElementById('step-bubble-1').classList.add('done');
+      document.getElementById('step-bubble-1').textContent = '✓';
+      document.getElementById('step-line-1').classList.add('done');
+      document.getElementById('step-bubble-2').classList.add('active');
+
+      // Show role-specific fields
+      document.getElementById('client-fields').style.display     = selectedRole === 'client'     ? 'block' : 'none';
+      document.getElementById('freelancer-fields').style.display = selectedRole === 'freelancer' ? 'block' : 'none';
+
+      const fnLabel = document.querySelector('label[for="first-name"]').closest('.form-group').previousElementSibling?.querySelector('label');
+    }
+
+    function goToStep1() {
+      document.getElementById('step-2').classList.remove('active');
+      document.getElementById('step-1').classList.add('active');
+      document.getElementById('step-bubble-1').classList.remove('done');
+      document.getElementById('step-bubble-1').classList.add('active');
+      document.getElementById('step-bubble-1').textContent = '1';
+      document.getElementById('step-line-1').classList.remove('done');
+      document.getElementById('step-bubble-2').classList.remove('active');
+    }
+
+    document.getElementById('register-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const errBanner = document.getElementById('error-banner');
+      errBanner.classList.remove('show');
+
+      const email    = document.getElementById('email').value.trim();
+      const password = document.getElementById('password').value;
+      const terms    = document.getElementById('terms').checked;
+
+      if (!terms) { showToast('Terms required', 'Please agree to Terms of Service', 'warning'); return; }
+      if (password.length < 8) { showToast('Weak password', 'Password must be 8+ characters', 'error'); return; }
+
+      const formData = {
+        email, password, role: selectedRole,
+        first_name: document.getElementById('first-name').value.trim(),
+        last_name:  document.getElementById('last-name').value.trim(),
+      };
+      if (selectedRole === 'client') {
+        formData.full_name    = `${formData.first_name} ${formData.last_name}`;
+        formData.company_name = document.getElementById('company').value.trim();
+      } else {
+        formData.skills      = document.getElementById('skills').value.trim();
+        formData.hourly_rate = parseFloat(document.getElementById('hourly-rate').value) || 0;
+      }
+
+      const btn = document.getElementById('register-btn');
+      setLoading(btn, true, 'Create Account 🌸');
+      try {
+        await handleRegister(formData);
+      } catch (err) {
+        errBanner.textContent = err.message || 'Registration failed — please try again';
+        errBanner.classList.add('show');
+      } finally {
+        setLoading(btn, false, 'Create Account 🌸');
+      }
+    });
+  </script>
+</body>
+</html>

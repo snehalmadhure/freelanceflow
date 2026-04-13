@@ -1,0 +1,172 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Invoices — FreelanceFlow</title>
+  <link rel="stylesheet" href="../assets/css/global.css">
+  <link rel="stylesheet" href="../assets/css/components.css">
+  <style>
+    .app-layout { display:flex; min-height:100vh; }
+    .main-content { flex:1; overflow:auto; padding:var(--sp-8); }
+    .topbar { margin-bottom:var(--sp-8); display:flex; justify-content:space-between; align-items:flex-end; }
+  </style>
+</head>
+<body>
+<div class="app-layout">
+  <aside class="sidebar">
+    <div class="sidebar-logo">🌸 FreelanceFlow</div>
+    <span class="sidebar-section-label">Main</span>
+    <a href="dashboard.html"     class="sidebar-link"><span class="icon">🏠</span> Dashboard</a>
+    <a href="projects.html"      class="sidebar-link"><span class="icon">📁</span> My Projects</a>
+    <a href="freelancers.html"   class="sidebar-link"><span class="icon">👥</span> Browse Freelancers</a>
+    <span class="sidebar-section-label">Finance</span>
+    <a href="invoices.html"      class="sidebar-link active"><span class="icon">🧾</span> Invoices</a>
+    <a href="payments.html"      class="sidebar-link"><span class="icon">💳</span> Payments</a>
+    <span class="sidebar-section-label">Account</span>
+    <a href="profile.html"       class="sidebar-link"><span class="icon">👤</span> Profile</a>
+  </aside>
+
+  <div class="main-content">
+    <div class="topbar">
+      <div>
+        <h2 style="font-size:var(--text-2xl)">Invoices</h2>
+        <div style="font-size:var(--text-sm);color:var(--text-muted)">Manage and pay your project invoices</div>
+      </div>
+      <div>
+        <select id="status-filter" class="form-select" style="min-width:180px">
+          <option value="">All Invoices</option>
+          <option value="sent">Unpaid (Sent)</option>
+          <option value="paid">Paid</option>
+          <option value="overdue">Overdue</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="table-wrapper">
+      <table>
+        <thead>
+          <tr>
+            <th>Invoice #</th>
+            <th>Project</th>
+            <th>Date Sent</th>
+            <th>Due Date</th>
+            <th>Amount</th>
+            <th>Status</th>
+            <th style="text-align:right">Actions</th>
+          </tr>
+        </thead>
+        <tbody id="invoices-tbody">
+          <tr><td colspan="7" class="text-center text-muted">Loading invoices...</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<div id="toast-container" class="toast-container"></div>
+
+<!-- Payment Modal -->
+<div class="modal-backdrop" id="pay-modal">
+  <div class="modal">
+    <div class="modal-header">
+      <span class="modal-title">Pay Invoice</span>
+      <button class="modal-close">✕</button>
+    </div>
+    <div id="pay-details" class="mb-4"></div>
+    <div class="form-group">
+      <label class="form-label" for="pay-mode">Payment Method</label>
+      <select id="pay-mode" class="form-select">
+        <option value="card">Credit / Debit Card</option>
+        <option value="upi">UPI</option>
+        <option value="net_banking">Net Banking</option>
+      </select>
+    </div>
+    <div class="form-group" style="display:none;" id="dummy-field">
+      <label class="form-label">Payment Gateway details would appear here</label>
+      <input type="text" class="form-input" disabled value="[Razorpay Integration Placeholder]">
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-ghost" onclick="closeModal('pay-modal')">Cancel</button>
+      <button class="btn btn-primary" id="confirm-pay-btn">Confirm Payment</button>
+    </div>
+  </div>
+</div>
+
+<script src="../assets/js/api.js"></script>
+<script src="../assets/js/auth.js"></script>
+<script src="../assets/js/utils.js"></script>
+<script>
+  requireAuth(['client']);
+  let activeInvoiceId = null;
+
+  async function loadInvoices() {
+    const status = document.getElementById('status-filter').value;
+    const tbody = document.getElementById('invoices-tbody');
+    tbody.innerHTML = `<tr><td colspan="7" class="text-center text-muted">Loading invoices...</td></tr>`;
+    
+    try {
+      const data = await Invoices.list(status);
+      if(!data.invoices || data.invoices.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="7" class="text-center text-muted">No invoices found.</td></tr>`;
+        return;
+      }
+      
+      tbody.innerHTML = data.invoices.map(inv => `
+        <tr>
+          <td style="font-family:var(--font-mono); font-weight:600">${inv.invoice_number}</td>
+          <td>${inv.project_title || 'Project #'+inv.project_id}</td>
+          <td>${formatDate(inv.invoice_date)}</td>
+          <td>${formatDate(inv.due_date)}</td>
+          <td style="font-weight:700">${formatCurrency(inv.invoice_amount)}</td>
+          <td>${renderBadge(inv.status)}</td>
+          <td style="text-align:right">
+            ${inv.status === 'sent' || inv.status === 'overdue' ? 
+              `<button class="btn btn-sm btn-primary" onclick="openPayModal(${inv.invoice_id}, ${inv.invoice_amount}, '${inv.invoice_number}')">Pay Now</button>` 
+              : `<button class="btn btn-sm btn-outline" onclick="showToast('Info', 'PDF Download coming soon', 'info')">📄 PDF</button>`}
+          </td>
+        </tr>
+      `).join('');
+    } catch(err) {
+      tbody.innerHTML = `<tr><td colspan="7" class="text-center text-danger">${err.message}</td></tr>`;
+    }
+  }
+
+  document.getElementById('status-filter').addEventListener('change', loadInvoices);
+
+  function openPayModal(invId, amount, invNumber) {
+    activeInvoiceId = invId;
+    document.getElementById('pay-details').innerHTML = `
+      <div class="card card-flat bg-alt">
+        <p>You are about to pay invoice <strong>${invNumber}</strong></p>
+        <h3 class="mt-2 text-primary" style="font-size:var(--text-2xl)">${formatCurrency(amount)}</h3>
+      </div>
+    `;
+    openModal('pay-modal');
+  }
+
+  document.getElementById('confirm-pay-btn').addEventListener('click', async () => {
+    const mode = document.getElementById('pay-mode').value;
+    const btn = document.getElementById('confirm-pay-btn');
+    setLoading(btn, true);
+    
+    try {
+      await Payments.create({
+        invoice_id: activeInvoiceId,
+        payment_mode: mode,
+        transaction_ref: 'TXN-' + Math.floor(Math.random()*10000000)
+      });
+      showToast('Payment Successful', 'The invoice has been marked as paid.', 'success');
+      closeModal('pay-modal');
+      loadInvoices();
+    } catch(err) {
+      showToast('Payment Failed', err.message, 'error');
+    } finally {
+      setLoading(btn, false, 'Confirm Payment');
+    }
+  });
+
+  loadInvoices();
+</script>
+</body>
+</html>

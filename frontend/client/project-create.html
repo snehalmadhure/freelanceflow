@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Create Project — FreelanceFlow</title>
+  <link rel="stylesheet" href="../assets/css/global.css">
+  <link rel="stylesheet" href="../assets/css/components.css">
+  <link rel="stylesheet" href="../assets/css/animations.css">
+  <style>
+    .app-layout { display:flex; min-height:100vh; }
+    .main-content { flex:1; overflow:auto; background: var(--bg); display:flex; justify-content:center; padding:var(--sp-8); }
+    .form-card { background:var(--card); border-radius:var(--radius-lg); box-shadow:var(--shadow-lg); width:100%; max-width:800px; padding:var(--sp-10); border:1px solid var(--border); animation: fadeInUp 0.4s ease both;}
+    .page-title { font-family:var(--font-heading); font-size:var(--text-3xl); margin-bottom:var(--sp-2); text-align:center; }
+    .page-subtitle { color:var(--text-muted); text-align:center; margin-bottom:var(--sp-8); }
+  </style>
+</head>
+<body>
+<div class="app-layout">
+  <!-- SIDEBAR (simplified) -->
+  <aside class="sidebar">
+    <div class="sidebar-logo">🌸 FreelanceFlow</div>
+    <a href="dashboard.html" class="sidebar-link"><span class="icon">←</span> Back to Dashboard</a>
+  </aside>
+
+  <!-- MAIN -->
+  <div class="main-content">
+    <div class="form-card">
+      <h1 class="page-title">Post a New Project</h1>
+      <p class="page-subtitle">Provide details about what you need done so we can find you the best talent.</p>
+
+      <form id="create-project-form">
+        <div class="form-group">
+          <label class="form-label" for="title">Project Title <span class="text-danger">*</span></label>
+          <input type="text" id="title" class="form-input" placeholder="e.g. Develop an E-commerce Website" required>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label" for="description">Detailed Description <span class="text-danger">*</span></label>
+          <textarea id="description" class="form-textarea" placeholder="Describe the scope, requirements, and goals..." rows="5" required></textarea>
+        </div>
+
+        <div class="grid-2">
+          <div class="form-group">
+            <label class="form-label" for="category_id">Category <span class="text-danger">*</span></label>
+            <select id="category_id" class="form-select" required>
+              <option value="">Select a Category...</option>
+              <!-- JS Loaded -->
+            </select>
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="budget">Total Budget (₹)</label>
+            <input type="number" id="budget" class="form-input" placeholder="50000" min="0">
+          </div>
+        </div>
+
+        <div class="grid-2">
+          <div class="form-group">
+            <label class="form-label" for="start_date">Start Date</label>
+            <input type="date" id="start_date" class="form-input">
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="end_date">Deadline <span class="text-danger">*</span></label>
+            <input type="date" id="end_date" class="form-input" required>
+          </div>
+        </div>
+
+        <div class="divider"></div>
+
+        <div style="display:flex; justify-content:flex-end; gap:var(--sp-4);">
+          <a href="projects.html" class="btn btn-ghost">Cancel</a>
+          <button type="submit" id="submit-btn" class="btn btn-primary btn-lg">Publish Project 🚀</button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+
+<div id="toast-container" class="toast-container"></div>
+
+<script src="../assets/js/api.js"></script>
+<script src="../assets/js/auth.js"></script>
+<script src="../assets/js/utils.js"></script>
+<script>
+  requireAuth(['client']);
+
+  // Load categories
+  async function loadCategories() {
+    try {
+      const data = await Projects.categories();
+      const select = document.getElementById('category_id');
+      data.categories.forEach(c => {
+        const opt = document.createElement('option');
+        opt.value = c.category_id;
+        opt.textContent = c.name;
+        select.appendChild(opt);
+      });
+    } catch (err) {
+      showToast('Error loading categories', err.message, 'error');
+    }
+  }
+  loadCategories();
+
+  // Handle form submission
+  document.getElementById('create-project-form').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    
+    const title = document.getElementById('title').value.trim();
+    const description = document.getElementById('description').value.trim();
+    const category_id = document.getElementById('category_id').value;
+    const end_date = document.getElementById('end_date').value;
+    const start_date = document.getElementById('start_date').value || null;
+    const budget = parseFloat(document.getElementById('budget').value) || 0;
+
+    const btn = document.getElementById('submit-btn');
+    setLoading(btn, true, 'Publishing...');
+
+    try {
+      const data = await Projects.create({
+        title, description, category_id, end_date, start_date, budget, status: 'open'
+      });
+      showToast('Success!', 'Project created successfully.', 'success');
+      setTimeout(() => {
+        window.location.href = `project-detail.html?id=${data.project.project_id}`;
+      }, 1000);
+    } catch (err) {
+      showToast('Error', err.message, 'error');
+      setLoading(btn, false, 'Publish Project 🚀');
+    }
+  });
+
+  // Set min date for deadline
+  const today = new Date().toISOString().split('T')[0];
+  document.getElementById('start_date').min = today;
+  document.getElementById('end_date').min = today;
+  document.getElementById('start_date').addEventListener('change', function() {
+    document.getElementById('end_date').min = this.value;
+  });
+</script>
+</body>
+</html>
