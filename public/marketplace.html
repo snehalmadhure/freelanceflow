@@ -17,68 +17,23 @@
       </a>
       <div>
         <a href="dashboard.html" class="btn btn-outline-primary btn-sm me-2">Dashboard</a>
-        <a href="login.html" class="btn btn-primary btn-sm">Logout</a>
+        <a href="index.html" class="btn btn-primary btn-sm">Logout</a>
       </div>
     </div>
   </nav>
 
   <div class="container mt-5">
-    <div class="d-flex justify-content-between align-items-center mb-4">
-      <div>
-        <h1 class="h3">Project Marketplace</h1>
-        <p class="text-muted">Browse available work and discover your next project.</p>
-      </div>
-      <a href="register.html" class="btn btn-outline-secondary btn-sm">Post a Project</a>
-    </div>
-
-    <div class="row g-4">
-      <div class="col-md-4">
-        <div class="card p-4">
-          <div class="d-flex justify-content-between align-items-start mb-3">
-            <span class="badge bg-primary">Graphic Design</span>
-            <span class="text-muted small">$1,200</span>
-          </div>
-          <h5>Brand identity for a fintech startup</h5>
-          <p class="text-muted small">Create a memorable visual identity, logo, and brand guide for a modern finance platform.</p>
-          <div class="d-flex justify-content-between align-items-center">
-            <span class="text-muted small">5 proposals</span>
-            <a href="dashboard.html" class="btn btn-sm btn-primary">View project</a>
-          </div>
-        </div>
-      </div>
-
-      <div class="col-md-4">
-        <div class="card p-4">
-          <div class="d-flex justify-content-between align-items-start mb-3">
-            <span class="badge bg-primary">Web Dev</span>
-            <span class="text-muted small">$2,400</span>
-          </div>
-          <h5>React dashboard for remote teams</h5>
-          <p class="text-muted small">Build a responsive team collaboration dashboard with analytics, chat, and project tracking.</p>
-          <div class="d-flex justify-content-between align-items-center">
-            <span class="text-muted small">12 proposals</span>
-            <a href="dashboard.html" class="btn btn-sm btn-primary">View project</a>
-          </div>
-        </div>
-      </div>
-
-      <div class="col-md-4">
-        <div class="card p-4">
-          <div class="d-flex justify-content-between align-items-start mb-3">
-            <span class="badge bg-primary">Mobile App</span>
-            <span class="text-muted small">$3,600</span>
-          </div>
-          <h5>iOS app for wellness coaching</h5>
-          <p class="text-muted small">Design and develop an iOS app with journaling, habit tracking, and video lessons.</p>
-          <div class="d-flex justify-content-between align-items-center">
-            <span class="text-muted small">8 proposals</span>
-            <a href="dashboard.html" class="btn btn-sm btn-primary">View project</a>
-          </div>
-        </div>
-      </div>
-    </div>
+    <div id="marketplace-content"></div>
   </div>
 
+  <script src="static/js/app.js"></script>
+  <script>
+    document.addEventListener('DOMContentLoaded', function () {
+      if (window.WorkzenApp && window.WorkzenApp.initMarketplacePage) {
+        window.WorkzenApp.initMarketplacePage();
+      }
+    });
+  </script>
   <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
 </body>
 </html>
